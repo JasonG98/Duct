@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>概览 · duct</title>
+<script>__THEME_BOOTSTRAP__</script>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f1ece1;
+    --paper-hover: rgba(43, 41, 38, .055);
+    --ink: #2b2926;
+    --muted: rgba(43, 41, 38, .58);
+    --faint: rgba(43, 41, 38, .4);
+    --line: #2b2926;
+    --line-soft: rgba(43, 41, 38, .14);
+    --accent: #002fa7;
+    --accent-ink: #f1ece1;
+    --good: #176b45;
+    --warn: #9a5b13;
+    --bad: #a12020;
+    --serif: "Bodoni 72", Didot, "Songti SC", STSong, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+  *::-webkit-scrollbar-thumb { background: rgba(43,41,38,.28); border-radius: 999px; }
+  *::-webkit-scrollbar-thumb:hover { background: rgba(43,41,38,.45); }
+  [hidden] { display: none !important; }
+  html { min-width: 320px; min-height: 100%; background: var(--paper); scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100%; overflow-x: hidden; background: var(--paper); color: var(--ink);
+    font: 13.5px/1.5 var(--sans); -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; }
+  button, a, input, select, summary { -webkit-tap-highlight-color: transparent; }
+  button { color: inherit; }
+  button:disabled { cursor: default; opacity: .45; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 4px;
+  }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  .paper-background { position: fixed; inset: 0; pointer-events: none; }
+  body:not([data-page="overview"]) .paper-background { display: none; }
+  .bg-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+    image-rendering: pixelated; animation: paper-fade 1.2s ease both;
+  }
+  #cloud-field { z-index: 0; }
+  #globe-field { z-index: 1; }
+  .app-layer { position: relative; z-index: 2; }
+  @keyframes paper-fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .topbar {
+    max-width: 1240px; min-height: 60px; margin: 0 auto; padding: 25px 52px 0;
+    display: flex; align-items: center; gap: 28px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex: none; }
+  .brand-word { font-size: 15px; font-weight: 550; letter-spacing: -.02em; }
+  .seal {
+    display: inline-flex; align-items: center; padding: 1px 6px; background: #a32622; color: #ebdcae;
+    font-family: var(--serif); font-size: 11px; letter-spacing: .1em;
+    box-shadow: inset 0 1px rgba(255,240,210,.25), inset 0 -1px rgba(40,5,5,.35);
+  }
+  .nav { display: flex; align-items: center; gap: 30px; margin-right: auto; }
+  .nav-item {
+    position: relative; min-height: 30px; padding: 3px 0; border: 0; background: transparent;
+    color: var(--muted); cursor: pointer; white-space: nowrap; transition: color .18s ease;
+  }
+  .nav-item:hover, .nav-item.active { color: var(--ink); }
+  .nav-item.active { font-weight: 550; }
+  .nav-item.active::after { content: ""; position: absolute; right: 0; bottom: 0; left: 0; height: 1px; background: var(--ink); }
+  .head-right { display: flex; align-items: center; justify-content: flex-end; gap: 15px; }
+  .status-pill { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .dot { width: 5px; height: 5px; flex: none; background: var(--faint); }
+  .online .dot { background: var(--accent); }
+  .process-id { color: var(--faint); font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+
+  .page.active { animation: page-enter .3s ease both; }
+  @keyframes page-enter { from { opacity: 0; transform: translateY(6px); } }
+  .overview-canvas {
+    max-width: 1240px; height: calc(100svh - 60px); min-height: 590px; margin: 0 auto;
+    padding: 0 52px 34px; display: flex; align-items: flex-end; justify-content: space-between; gap: 36px;
+  }
+  .focal-stage { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+  .hero-stack { margin: 0; display: flex; flex-direction: column; align-items: flex-start; font-weight: 400; }
+  .hero-duct {
+    font-family: var(--serif); font-size: clamp(6.4rem, 13.2vw, 11.4rem); font-weight: 400;
+    letter-spacing: -.032em; line-height: .82; user-select: none;
+  }
+  .hero-mode {
+    margin: 2px 0 0 .02em; padding: 0; border: 0; background: transparent; color: var(--accent);
+    font-family: var(--serif); font-size: clamp(7.2rem, 15.6vw, 14rem); font-style: italic; font-weight: 700;
+    letter-spacing: -.035em; line-height: .82; text-align: left; cursor: pointer;
+    -webkit-text-stroke: 2.3px var(--accent); paint-order: stroke fill;
+    transition: transform .2s ease, -webkit-text-stroke .2s ease;
+  }
+  .hero-mode:hover:not(:disabled) { transform: translateX(4px); -webkit-text-stroke-width: 3px; }
+  .hero-mode.paused { color: var(--faint); -webkit-text-stroke-color: var(--faint); }
+  .metrics { margin-top: 28px; display: flex; align-items: center; gap: 13px 24px; flex-wrap: wrap; }
+  .metric-card { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; }
+  .metric-card::before { content: ""; width: 5px; height: 5px; align-self: center; flex: none; background: var(--accent); }
+  .metric-label { color: var(--muted); font-size: 12px; }
+  .metric-value { color: var(--ink); font-size: 12px; font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .metric-value small { margin-left: 2px; font-size: 10px; font-weight: 400; }
+  .core-mode-label { color: var(--accent); font-size: 11px; }
+  .core-mode-label::before { content: "["; margin-right: 3px; }
+  .core-mode-label::after { content: "]"; margin-left: 3px; }
+  .corner-dock {
+    width: 324px; max-width: 100%; flex: none; padding: 10px 12px 9px;
+    background: rgba(241,236,225,.86); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  }
+  .dock-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px 6px; color: var(--faint); font-size: 10px; letter-spacing: .08em; }
+  .bracket-trigger {
+    min-height: 25px; padding: 1px 0; border: 0; background: transparent; color: var(--accent);
+    cursor: pointer; font-size: 11px; font-weight: 500; white-space: nowrap;
+  }
+  .bracket-trigger:hover:not(:disabled) { opacity: .62; }
+  .route-summary { border-top: 1px solid var(--line-soft); }
+  .route-row {
+    display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: baseline; gap: 12px;
+    width: 100%; padding: 7px 2px; border: 0; border-bottom: 1px solid var(--line-soft);
+    background: transparent; color: inherit; text-align: left; cursor: pointer; font-size: 12px;
+  }
+  .route-row:hover { background: var(--paper-hover); }
+  .route-ms { color: var(--faint); font-size: 10px; white-space: nowrap; }
+  .route-row span { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+  .route-row strong { overflow: hidden; text-align: right; text-overflow: ellipsis; font-weight: 500; white-space: nowrap; }
+  .sync-compact { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 2px 0; color: var(--faint); font-size: 10px; }
+  .sync-compact strong { color: var(--muted); font-weight: 400; }
+  .sync-result { flex: none; color: var(--muted); font-size: 11px; }
+  .sync-result.success { color: var(--good); }
+  .sync-result.failure { color: var(--bad); }
+  .sync-message { margin: 5px 2px 0; overflow-wrap: anywhere; color: var(--faint); font-size: 10px; }
+  .empty { padding: 24px 10px; color: var(--muted); text-align: center; font-size: 12px; }
+  .empty strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 13px; }
+
+  .subpage { max-width: 1240px; margin: 0 auto; padding: 42px 52px 64px; }
+  .sub-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 24px; flex-wrap: wrap; }
+  .sub-title { margin: 0; font-family: var(--serif); font-size: 42px; font-weight: 400; line-height: 1; letter-spacing: -.02em; }
+  .sub-title i { color: var(--accent); font-weight: 400; }
+  .actions, .sub-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .button {
+    appearance: none; min-height: 32px; padding: 5px 13px; border: 1px solid var(--line); border-radius: 0;
+    background: transparent; color: var(--ink); cursor: pointer; font-size: 12px; white-space: nowrap;
+    transition: background .16s ease, color .16s ease, border-color .16s ease;
+  }
+  .button:hover:not(:disabled) { background: var(--ink); color: var(--accent-ink); }
+  .button.primary { border-color: var(--accent); color: var(--accent); }
+  .button.primary:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
+  .button.quiet { border-color: var(--line-soft); }
+  .button.icon { width: 34px; padding: 0; }
+  .search-box { display: flex; align-items: center; min-width: 160px; border-bottom: 1px solid var(--line); }
+  .search-box input { width: 100%; min-width: 0; padding: 5px 2px; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 12px; }
+  .search-box:focus-within { border-bottom-color: var(--accent); }
+  .search-box input::placeholder, .field::placeholder { color: var(--faint); }
+
+  .groups { display: grid; }
+  .group { overflow: hidden; border-bottom: 1px solid var(--line-soft); background: transparent; }
+  .group summary {
+    display: grid; grid-template-columns: 14px minmax(130px, .75fr) auto minmax(170px, 1fr);
+    align-items: center; gap: 14px; padding: 17px 4px; cursor: pointer; list-style: none; user-select: none;
+  }
+  .group summary::-webkit-details-marker { display: none; }
+  .group summary:hover { background: var(--paper-hover); }
+  .chevron { width: 7px; height: 7px; border-right: 1px solid var(--faint); border-bottom: 1px solid var(--faint); transform: rotate(-45deg); transition: transform .18s ease; }
+  details[open] .chevron { transform: rotate(45deg); }
+  .group-name { overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 500; white-space: nowrap; }
+  .type-chip { color: var(--faint); font-size: 11px; white-space: nowrap; }
+  .type-chip.fixed, .fixed-note.active { color: var(--accent); }
+  .current { min-width: 0; overflow: hidden; color: var(--faint); text-align: right; text-overflow: ellipsis; font-size: 12px; white-space: nowrap; }
+  .current b { color: var(--accent); font-weight: 500; }
+  .group-body { padding: 0 0 20px; animation: reveal .2s ease both; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(-3px); } }
+  .group-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px 12px; }
+  .fixed-note { min-width: 0; overflow: hidden; color: var(--faint); text-overflow: ellipsis; font-size: 11px; white-space: nowrap; }
+  .nodes {
+    max-height: 306px; overflow-y: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line-soft);
+    scrollbar-width: thin; scrollbar-color: var(--faint) transparent;
+  }
+  .node {
+    position: relative; display: block; min-width: 0; min-height: 72px; padding: 11px 12px;
+    border: 0; border-right: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft);
+    border-radius: 0; background: transparent; text-align: left; cursor: pointer; transition: background .15s ease;
+  }
+  .node:nth-child(5n) { border-right: 0; }
+  .node:hover:not(:disabled) { background: var(--paper-hover); }
+  .node:disabled { cursor: default; opacity: 1; }
+  .node.selected { background: var(--ink); color: var(--accent-ink); }
+  .selected-check { position: absolute; top: 12px; right: 10px; width: 11px; height: 11px; color: var(--accent-ink); opacity: 0; }
+  .node.selected .selected-check { opacity: 1; }
+  .node-copy { display: block; min-width: 0; padding-right: 12px; }
+  .node-name { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .node-type { display: block; margin-top: 7px; color: var(--faint); font-size: 10px; }
+  .node.selected .node-type { color: rgba(241,236,225,.62); }
+  .delay { position: absolute; right: 12px; bottom: 10px; min-width: 42px; text-align: right; color: var(--faint); font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .delay.good { color: var(--good); }
+  .delay.medium { color: var(--warn); }
+  .delay.bad { color: var(--bad); }
+  .node.selected .delay { color: var(--accent-ink); }
+  .delay.loading { animation: loading-fade .8s ease-in-out infinite alternate; }
+  @keyframes loading-fade { to { opacity: .35; } }
+
+  .settings-page { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 56px; align-items: start; }
+  .section-kicker { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  .section-kicker h2 { margin: 0; font-size: 14px; font-weight: 500; }
+  .section-kicker > span { color: var(--faint); font-size: 11px; }
+  .field-label { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 7px; color: var(--muted); font-size: 11px; }
+  .subscription-field { margin-bottom: 16px; }
+  .interval-field { min-width: 0; margin: 17px 0 0; padding: 0; border: 0; }
+  .interval-field legend { margin-bottom: 8px; color: var(--muted); font-size: 11px; }
+  .interval-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .interval-option { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 1px solid var(--line-soft); color: var(--muted); cursor: pointer; font-size: 11px; }
+  .interval-option input { margin: 0; accent-color: var(--accent); }
+  .interval-option:has(input:checked) { border-color: var(--accent); color: var(--accent); }
+  .input-row { display: flex; align-items: center; gap: 9px; }
+  .field {
+    width: 100%; min-width: 0; height: 34px; padding: 5px 2px; border: 0; border-bottom: 1px solid var(--line-soft);
+    border-radius: 0; outline: 0; background: transparent; color: var(--ink); font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .field:focus { border-bottom-color: var(--accent); }
+  .form-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 15px; }
+  .form-footer .actions:only-child { margin-left: auto; flex-wrap: nowrap; }
+  .masked-field { -webkit-text-security: disc; }
+  .theme-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .theme-card { display: flex; flex-direction: column; border: 1px solid var(--line); background: rgba(241,236,225,.72); }
+  .theme-card.current { border: 2px solid var(--accent); }
+  .theme-preview { border-bottom: 1px solid var(--line-soft); }
+  .theme-card.current .theme-preview { border-bottom-color: var(--accent); }
+  .theme-preview svg { display: block; width: 100%; height: auto; }
+  .theme-card-body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 18px 18px; }
+  .theme-card-title { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 400; }
+  .theme-card-desc { flex: 1; margin: 0 0 6px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+  .theme-card .button:disabled { cursor: default; opacity: 1; }
+  .hint { color: var(--faint); font-size: 10px; }
+  .sync-state { margin-top: 23px; padding-top: 14px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 11px; }
+  .sync-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .sync-state .sync-message { margin: 7px 0 0; font-size: 11px; line-height: 1.6; }
+  .local-whisper { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line-soft); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--faint); font-size: 10px; }
+  .local-whisper code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .rule-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .rule-search { flex: 1; min-width: 120px; }
+  .rule-toolbar .actions { margin-left: auto; }
+  .rule-add-bar { display: grid; grid-template-columns: 138px minmax(0, 1fr) 112px auto; gap: 12px; align-items: end; margin-bottom: 22px; }
+  .select-dropdown, .select-dropdown details { position: relative; min-width: 0; }
+  .select-dropdown summary { display: flex; align-items: center; justify-content: space-between; gap: 7px; overflow: hidden; cursor: pointer; list-style: none; white-space: nowrap; }
+  .select-dropdown summary::-webkit-details-marker { display: none; }
+  .select-dropdown summary:focus { border-bottom-color: var(--accent); }
+  .select-dropdown [data-dropdown-value] { overflow: hidden; text-overflow: ellipsis; }
+  .select-arrow { flex: none; color: var(--faint); font-size: 10px; }
+  .select-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 100%; width: max-content; max-width: min(340px, 82vw); max-height: 300px; overflow: auto; overscroll-behavior: contain; padding: 5px; border: 1px solid var(--line-soft); background: var(--paper); box-shadow: 8px 10px 24px rgba(43,41,38,.14); }
+  .select-menu button { display: block; width: 100%; padding: 7px 8px; border: 0; background: transparent; color: var(--ink); text-align: left; font-size: 11px; cursor: pointer; }
+  .select-menu button:hover { background: var(--paper-hover); }
+  .select-menu button[aria-selected="true"] { background: rgba(0,47,167,.08); color: var(--accent); }
+  .select-group { padding: 7px 8px 4px; color: var(--faint); font-size: 10px; }
+  .rule-table-wrap { max-height: 420px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
+  .rule-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .rule-table thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); }
+  .rule-table th { padding: 8px 6px; border-bottom: 1px solid var(--line); color: var(--faint); text-align: left; font-size: 11px; font-weight: 500; }
+  .rule-table th:first-child { width: 34px; }
+  .rule-table th:nth-child(2) { width: 135px; }
+  .rule-table th:nth-child(4) { width: 130px; }
+  .rule-table th:last-child, .rule-table td:last-child { width: 52px; text-align: right; }
+  .rule-table td { padding: 10px 6px; border-bottom: 1px solid var(--line-soft); overflow-wrap: anywhere; font-size: 12px; }
+  .rule-table tbody tr:hover { background: var(--paper-hover); }
+  .rule-table tr.dragging { opacity: .35; }
+  .rule-table tr.drop-target td { border-top: 2px solid var(--accent); }
+  .rule-order { text-align: center !important; }
+  .rule-drag-handle { width: 25px; height: 27px; padding: 0; border: 0; background: transparent; color: var(--faint); cursor: grab; font-size: 16px; }
+  .rule-drag-handle:hover:not(:disabled) { color: var(--accent); }
+  .rule-drag-handle:active { cursor: grabbing; }
+  .rule-type { color: var(--muted); font-size: 10px !important; }
+  .rule-policy { color: var(--accent); font-weight: 500; }
+  .rule-options { display: block; color: var(--faint); font-size: 9px; font-weight: 400; }
+  .rule-delete { min-height: 25px; padding: 2px 0 2px 5px; border: 0; background: transparent; color: var(--faint); cursor: pointer; font-size: 11px; }
+  .rule-delete:hover:not(:disabled) { color: var(--bad); }
+  .empty-row { padding: 28px 6px !important; color: var(--faint); text-align: center !important; }
+  .rules-note { margin: 13px 0 0; }
+  .rules-dialog { width: min(720px, calc(100% - 32px)); max-height: 85vh; padding: 0; border: 1px solid var(--line); border-radius: 0; background: var(--paper); color: var(--ink); box-shadow: 12px 12px 0 rgba(43,41,38,.16); }
+  .rules-dialog::backdrop { background: rgba(43,41,38,.35); backdrop-filter: blur(3px); }
+  .rules-dialog form { padding: 22px; }
+  .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .dialog-heading h3 { margin: 0; font-family: var(--serif); font-size: 26px; font-weight: 400; }
+  .dialog-close { width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 22px; }
+  .dialog-close:hover:not(:disabled) { color: var(--accent); }
+  .dialog-description { margin: 12px 0 16px; color: var(--muted); font-size: 12px; }
+  .rules-dialog-text { display: block; width: 100%; min-height: 260px; max-height: 55vh; padding: 12px; resize: vertical; border: 1px solid var(--line-soft); border-radius: 0; outline: 0; background: transparent; color: var(--ink); tab-size: 2; font: 12px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .active-rules-dialog { width: min(1040px, calc(100% - 32px)); max-height: 92vh; }
+  .active-rules-dialog .active-rules-text { height: 65vh; min-height: 320px; max-height: 72vh; overflow: auto; resize: none; overscroll-behavior: contain; white-space: pre; }
+  body:has(dialog[open]) { overflow: hidden; }
+  .rules-dialog-text:focus { border-color: var(--accent); }
+  .dialog-error { margin: 10px 0 0; color: var(--bad); font-size: 12px; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  .toast {
+    position: fixed; z-index: 10; left: 50%; bottom: 24px; max-width: min(560px, calc(100% - 32px));
+    padding: 8px 15px; background: var(--ink); color: var(--accent-ink); box-shadow: 0 8px 30px rgba(43,41,38,.12);
+    opacity: 0; pointer-events: none; transform: translate(-50%, 10px); transition: opacity .2s ease, transform .2s ease; font-size: 12px;
+  }
+  .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { background: var(--bad); color: #fff; }
+
+  @media (max-width: 1080px) {
+    .topbar { gap: 20px; }
+    .nav { gap: 20px; }
+    .process-id { display: none; }
+    .hero-mode { -webkit-text-stroke-width: 1.8px; }
+    .settings-page { grid-template-columns: 290px minmax(0, 1fr); gap: 36px; }
+    .rule-add-bar { grid-template-columns: 125px minmax(0, 1fr); }
+    .theme-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 860px) {
+    .topbar { padding: 20px 22px 0; flex-wrap: wrap; }
+    .nav { order: 3; width: 100%; justify-content: center; padding-top: 5px; }
+    .head-right { margin-left: auto; }
+    .overview-canvas { height: auto; min-height: calc(100svh - 105px); padding: 64px 22px 28px; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 36px; }
+    .corner-dock { width: 100%; align-self: stretch; }
+    .subpage { padding: 34px 22px 52px; }
+    .nodes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .node:nth-child(5n) { border-right: 1px solid var(--line-soft); }
+    .node:nth-child(3n) { border-right: 0; }
+    .settings-page { grid-template-columns: 1fr; gap: 42px; }
+    .rule-add-bar { grid-template-columns: 138px minmax(0, 1fr) 112px auto; }
+  }
+  @media (max-width: 560px) {
+    .topbar { gap: 14px; }
+    .seal { display: none; }
+    .head-right { gap: 11px; }
+    .status-pill { font-size: 11px; }
+    .overview-canvas { padding-top: 48px; }
+    .hero-duct { font-size: clamp(5.4rem, 28vw, 8rem); }
+    .hero-mode { font-size: clamp(5.6rem, 24vw, 7.4rem); -webkit-text-stroke-width: 1.4px; }
+    .metrics { gap: 12px 18px; }
+    .sub-head { align-items: flex-start; flex-direction: column; }
+    .sub-title { font-size: 35px; }
+    .sub-tools { width: 100%; }
+    .sub-tools .search-box { width: 100%; }
+    .group summary { grid-template-columns: 14px minmax(90px, 1fr) minmax(110px, 1fr); gap: 8px; }
+    .group-type { display: none; }
+    .group-tools { align-items: flex-start; flex-direction: column; }
+    .nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .node:nth-child(3n) { border-right: 1px solid var(--line-soft); }
+    .node:nth-child(2n) { border-right: 0; }
+    .section-kicker { align-items: flex-start; flex-direction: column; }
+    .rule-toolbar .actions { width: 100%; margin-left: 0; }
+    .rule-toolbar .actions .button { flex: 1; }
+    .rule-add-bar { grid-template-columns: 1fr; }
+    .rule-table th:first-child { width: 30px; }
+    .rule-table th:nth-child(2) { width: 100px; }
+    .rule-table th:nth-child(4) { width: 86px; }
+    .rule-table td { padding-inline: 3px; font-size: 11px; }
+    .theme-gallery { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+    .paper-background { display: none; }
+  }
+</style>
+</head>
+<body data-theme="paper" data-page="overview">
+<div class="paper-background" aria-hidden="true"><canvas class="bg-canvas" id="cloud-field"></canvas><canvas class="bg-canvas" id="globe-field"></canvas></div>
+<div class="app-layer">
+  <header class="topbar">
+    <div class="brand"><span class="brand-word">duct</span><span class="seal">本机分流</span></div>
+    <nav class="nav" aria-label="控制面板">
+      <button class="nav-item active" type="button" data-page="overview" aria-current="page">概览</button>
+      <button class="nav-item" type="button" data-page="proxies">策略路由</button>
+      <button class="nav-item" type="button" data-page="settings">订阅与规则</button>
+      <button class="nav-item" type="button" data-page="themes">主题</button>
+    </nav>
+    <div class="head-right">
+      <span class="process-id" id="pid">等待进程</span>
+      <span class="status-pill" id="live-pill" role="status"><span class="dot"></span><span id="running">连接中…</span></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="page active" id="page-overview" data-page-panel="overview" aria-labelledby="overview-title">
+      <div class="overview-canvas">
+        <div class="focal-stage">
+          <h1 class="hero-stack" id="overview-title"><span class="hero-duct">DUCT</span><button class="hero-mode paused" id="hero-mode" type="button" disabled>RULES.</button></h1>
+          <div class="metrics" aria-label="实时状态">
+            <div class="metric-card"><span class="metric-label">下行</span><span class="metric-value" id="download-rate">—</span></div>
+            <div class="metric-card"><span class="metric-label">上行</span><span class="metric-value" id="upload-rate">—</span></div>
+            <div class="metric-card"><span class="metric-label">连接</span><span class="metric-value" id="connection-count">—</span></div>
+            <div class="metric-card"><span class="metric-label">节点</span><span class="metric-value" data-node-count>—</span></div>
+            <span class="core-mode-label" data-core-mode-label>规则分流</span>
+          </div>
+        </div>
+        <aside class="corner-dock" aria-label="当前路由与订阅同步">
+          <div class="dock-heading"><span>ROUTING INDEX</span><button class="bracket-trigger" type="button" data-page="proxies">[管理路由]</button></div>
+          <div class="route-summary" id="route-summary"><div class="empty">正在读取策略组…</div></div>
+          <div class="sync-compact"><span>最近同步 <strong id="last-sync-overview">尚未同步</strong></span><span class="sync-result" id="sync-result-overview">—</span><button class="bracket-trigger" id="quick-sync" type="button">立即同步</button></div>
+          <p class="sync-message" id="sync-message-overview">填写订阅地址后开始。</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="page" id="page-proxies" data-page-panel="proxies" aria-labelledby="proxies-title" hidden>
+      <div class="subpage">
+        <div class="sub-head">
+          <h1 class="sub-title" id="proxies-title">Policy <i>Routing</i></h1>
+          <div class="sub-tools">
+            <label class="search-box"><span class="sr-only">搜索节点</span><input id="search-nodes" placeholder="搜索节点名称…" autocomplete="off"></label>
+            <button class="button quiet" id="toggle-all" type="button">全部展开</button>
+            <button class="button quiet" id="refresh-proxies" type="button">刷新</button>
+            <button class="button primary" id="test-all" type="button">一键测速</button>
+          </div>
+        </div>
+        <div class="groups" id="groups"><div class="empty">正在读取策略组…</div></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-settings" data-page-panel="settings" aria-labelledby="settings-title" hidden>
+      <div class="subpage">
+        <div class="sub-head"><h1 class="sub-title" id="settings-title">Subscriptions &amp; <i>Rules</i></h1><button class="button primary" id="sync-now" type="button">立即同步订阅</button></div>
+        <div class="settings-page">
+          <section aria-labelledby="subscription-title">
+            <div class="section-kicker"><h2 id="subscription-title">订阅设置</h2><span>仅保存在本机</span></div>
+            <div data-subscription-editor></div>
+            <div class="sync-state"><div class="sync-line"><span id="last-sync">尚未同步</span><span class="sync-result" id="sync-result">—</span></div><p class="sync-message" id="sync-message">填写订阅地址后开始。</p></div>
+            <div class="local-whisper"><span><code id="mixed-port">127.0.0.1:—</code> · <code id="local-address">面板 —</code></span><button class="bracket-trigger" id="copy-proxy-command" type="button">[复制代理命令]</button></div>
+          </section>
+
+          <section aria-labelledby="rules-title">
+            <div class="section-kicker"><h2 id="rules-title">自定义覆写规则</h2><span>从上到下匹配</span></div>
+            <div data-rule-editor></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-themes" data-page-panel="themes" aria-labelledby="themes-title" hidden>
+      <div class="subpage">
+        <div class="sub-head"><h1 class="sub-title" id="themes-title">Interface <i>Themes</i></h1></div>
+        <div class="theme-gallery" data-theme-gallery></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>__APP_SCRIPT__</script>
+<script>
+"use strict";
+
+const overviewPanel = document.getElementById("page-overview");
+const INK = [43, 41, 38];
+let coreMode = document.body.dataset.mode || "rule";
+let coreRunning = document.body.dataset.running === "true";
+
+function applyPaperMode(mode, running) {
+  coreMode = mode;
+  coreRunning = running;
+  document.getElementById("hero-mode").textContent = running ? (mode === "direct" ? "DIRECT." : "RULES.") : "OFFLINE.";
+}
+document.addEventListener("duct:mode", event => applyPaperMode(event.detail.mode, event.detail.running));
+applyPaperMode(coreMode, coreRunning);
+
+function startPaperCanvas(canvasId, cell, minCols, minRows, onResize, draw) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !overviewPanel) return null;
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return null;
+  const context = canvas.getContext("2d", { alpha: true });
+  const size = { cols: 0, rows: 0, imageData: null };
+  let frame = 0;
+  let lastTimestamp = performance.now();
+  let previousFrameTimestamp = 0;
+
+  function resize() {
+    size.cols = Math.max(minCols, Math.ceil(window.innerWidth / cell));
+    size.rows = Math.max(minRows, Math.ceil(window.innerHeight / cell));
+    canvas.width = size.cols;
+    canvas.height = size.rows;
+    size.imageData = context.createImageData(size.cols, size.rows);
+    onResize?.(size.cols, size.rows);
+  }
+
+  function render(timestamp) {
+    if (overviewPanel.hidden) { frame = 0; return; }
+    frame = requestAnimationFrame(render);
+    if (timestamp - previousFrameTimestamp < 40) return;
+    previousFrameTimestamp = timestamp;
+    const deltaTime = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+    draw(context, size.imageData, size.cols, size.rows, deltaTime);
+  }
+
+  function start() {
+    if (!overviewPanel.hidden && !frame) {
+      lastTimestamp = performance.now();
+      frame = requestAnimationFrame(render);
+    }
+  }
+
+  window.addEventListener("resize", resize);
+  window.addEventListener("hashchange", start);
+  resize();
+  start();
+  return size;
+}
+
+(function initPixelClouds() {
+  const CELL = 6;
+  const WISPS = [
+    { x0: 0.14, y0: 0.18, rx: 0.26, ry: 0.072, vx:  0.068, vy:  0.022, ang: -0.34, rotSpd: 0.28, ph: 0.4, w: 0.82 },
+    { x0: 0.56, y0: 0.20, rx: 0.30, ry: 0.085, vx:  0.082, vy: -0.026, ang:  0.26, rotSpd: 0.22, ph: 1.7, w: 0.92 },
+    { x0: 0.84, y0: 0.14, rx: 0.22, ry: 0.065, vx: -0.058, vy:  0.030, ang: -0.44, rotSpd: 0.31, ph: 2.9, w: 0.74 },
+    { x0: 0.26, y0: 0.44, rx: 0.28, ry: 0.076, vx:  0.092, vy: -0.018, ang:  0.19, rotSpd: 0.25, ph: 3.8, w: 0.86 },
+    { x0: 0.64, y0: 0.46, rx: 0.24, ry: 0.068, vx: -0.074, vy: -0.028, ang: -0.28, rotSpd: 0.24, ph: 5.1, w: 0.78 },
+    { x0: 0.16, y0: 0.78, rx: 0.27, ry: 0.074, vx:  0.076, vy: -0.024, ang: -0.22, rotSpd: 0.27, ph: 1.1, w: 0.76 },
+    { x0: 0.48, y0: 0.86, rx: 0.24, ry: 0.066, vx:  0.062, vy:  0.020, ang:  0.32, rotSpd: 0.20, ph: 4.3, w: 0.72 }
+  ];
+  let trail = new Float32Array(0);
+  let cellNoise = new Float32Array(0);
+  let prevPx = null, prevPy = null;
+  let time = 0;
+
+  function hash2(x, y) {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+
+  function stampLightRipple(cx, cy, cols, rows) {
+    const radius = 2.6;
+    const r = Math.ceil(radius);
+    const minX = Math.max(0, Math.floor(cx - r));
+    const maxX = Math.min(cols - 1, Math.ceil(cx + r));
+    const minY = Math.max(0, Math.floor(cy - r));
+    const maxY = Math.min(rows - 1, Math.ceil(cy + r));
+    for (let y = minY; y <= maxY; y++) {
+      const dy = y - cy;
+      const rowOff = y * cols;
+      for (let x = minX; x <= maxX; x++) {
+        const dx = x - cx;
+        const d2 = (dx * dx + dy * dy) / (radius * radius);
+        if (d2 < 1) {
+          const idx = rowOff + x;
+          trail[idx] = Math.min(0.28, trail[idx] + (1 - d2) * 0.14);
+        }
+      }
+    }
+  }
+
+  const field = startPaperCanvas("cloud-field", CELL, 96, 60, (cols, rows) => {
+    trail = new Float32Array(cols * rows);
+    cellNoise = new Float32Array(cols * rows);
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        cellNoise[y * cols + x] = hash2(x, y);
+      }
+    }
+  }, (context, imageData, cols, rows, deltaTime) => {
+    time += deltaTime;
+    const data = imageData.data;
+    const invCols = 1 / cols;
+    const invRows = 1 / rows;
+    const decay = Math.pow(0.05, deltaTime);
+
+    const spanX = 1.62;
+    const spanY = 1.44;
+    const activeWisps = WISPS.map(w => {
+      const cx = ((w.x0 + time * w.vx + Math.sin(time * 0.42 + w.ph) * 0.055) % spanX + spanX) % spanX - 0.31;
+      const cy = ((w.y0 + time * w.vy + Math.cos(time * 0.37 + w.ph * 1.4) * 0.065) % spanY + spanY) % spanY - 0.22;
+      const a = w.ang + Math.sin(time * w.rotSpd + w.ph) * 0.32;
+      return {
+        cx, cy,
+        rx: w.rx, ry: w.ry,
+        ca: Math.cos(a), sa: Math.sin(a),
+        w: w.w, ph: w.ph
+      };
+    });
+
+    for (let y = 0; y < rows; y++) {
+      const ny = y * invRows;
+      const rowOff = y * cols;
+      for (let x = 0; x < cols; x++) {
+        const idx = rowOff + x;
+        let tr = trail[idx] * decay;
+        if (tr < 0.004) tr = 0;
+        trail[idx] = tr;
+
+        const nx = x * invCols;
+        let field = 0;
+        for (let k = 0; k < activeWisps.length; k++) {
+          const c = activeWisps[k];
+          const dx0 = nx - c.cx;
+          const dy0 = ny - c.cy;
+
+          if (Math.abs(dx0) > 0.38 || Math.abs(dy0) > 0.32) continue;
+
+          const lx = dx0 * c.ca + dy0 * c.sa;
+          const ly = -dx0 * c.sa + dy0 * c.ca + Math.sin(lx * 11 + time * 0.8 + c.ph) * 0.022;
+
+          const u = lx / c.rx;
+          const v = ly / c.ry;
+          const d2 = u * u + v * v;
+          if (d2 < 3.6) {
+            field += c.w * Math.exp(-d2 * 1.25);
+          }
+        }
+
+        const turb = 0.22 * Math.sin(nx * 13 + ny * 9 - time * 0.9) * Math.cos(ny * 12 - nx * 7 + time * 0.65);
+        const raw = Math.min(1.15, Math.max(0, field * (1 + turb)) + tr);
+
+        const p = idx << 2;
+        const n = cellNoise[idx];
+
+        if (raw > 0.06 && raw * 0.92 + (n - 0.5) * 0.64 > 0.24) {
+          const core = Math.pow(Math.min(1, raw), 2.15);
+
+          const alphaF = 0.09 + core * 0.52 * (0.45 + n * 0.75);
+          const qAlpha = Math.min(185, Math.round((Math.ceil(alphaF * 12) / 12) * 230));
+          data[p]     = INK[0];
+          data[p + 1] = INK[1];
+          data[p + 2] = INK[2];
+          data[p + 3] = qAlpha;
+        } else {
+          data[p + 3] = 0;
+        }
+      }
+    }
+    context.putImageData(imageData, 0, 0);
+  });
+  if (!field) return;
+
+  window.addEventListener("pointermove", event => {
+    if (overviewPanel.hidden) return;
+    const gx = event.clientX / CELL;
+    const gy = event.clientY / CELL;
+    if (prevPx === null) { prevPx = gx; prevPy = gy; }
+    const dist = Math.hypot(gx - prevPx, gy - prevPy);
+    const steps = Math.max(1, Math.min(4, Math.ceil(dist / 2)));
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      stampLightRipple(prevPx + (gx - prevPx) * t, prevPy + (gy - prevPy) * t, field.cols, field.rows);
+    }
+    prevPx = gx;
+    prevPy = gy;
+  }, { passive: true });
+
+  window.addEventListener("pointerleave", () => { prevPx = null; prevPy = null; });
+})();
+
+(function initQuarterGlobe() {
+  const BAYER8 = [
+     0, 32,  8, 40,  2, 34, 10, 42,
+    48, 16, 56, 24, 50, 18, 58, 26,
+    12, 44,  4, 36, 14, 46,  6, 38,
+    60, 28, 52, 20, 62, 30, 54, 22,
+     3, 35, 11, 43,  1, 33,  9, 41,
+    51, 19, 59, 27, 49, 17, 57, 25,
+    15, 47,  7, 39, 13, 45,  5, 37,
+    63, 31, 55, 23, 61, 29, 53, 21
+  ].map(v => (v + 0.5) / 64);
+
+  const BG = [241, 236, 225];
+  const BLUE = [0, 47, 167];
+
+  const CONTINENTS = [
+    [[-9,36],[-9,43],[-2,44],[-4,48],[2,51],[8,54],[10,58],[5,61],[14,68],[28,71],[42,67],[60,70],[74,73],[104,77],[138,73],[170,66],[162,60],[142,54],[135,44],[129,35],[122,40],[120,35],[122,31],[118,24],[109,20],[108,12],[103,1],[100,6],[96,17],[88,22],[80,8],[72,21],[62,25],[56,26],[50,29],[44,12],[36,28],[35,36],[27,37],[23,37],[16,40],[12,44],[5,43],[-5,36]],
+    [[-6,50],[2,51],[0,58],[-6,58],[-6,50]],
+    [[130,31],[136,34],[141,36],[145,44],[141,45],[139,39],[131,34],[130,31]],
+    [[120,22],[122,25],[121,25],[120,22]],
+    [[120,18],[126,12],[124,6],[120,14],[120,18]],
+    [[95,5],[105,-6],[115,-8],[118,-2],[108,1],[98,2],[95,5]],
+    [[130,-2],[141,-2],[148,-10],[138,-8],[130,-2]],
+    [[-17,15],[-12,28],[-6,36],[10,37],[15,32],[32,31],[43,12],[51,11],[41,-2],[40,-16],[33,-26],[20,-35],[15,-26],[12,-6],[8,4],[-8,5],[-17,15]],
+    [[44,-25],[47,-25],[50,-13],[44,-18],[44,-25]],
+    [[114,-22],[122,-18],[131,-12],[136,-12],[142,-11],[149,-20],[153,-28],[150,-37],[138,-35],[129,-32],[115,-34],[113,-26],[114,-22]],
+    [[167,-46],[174,-41],[178,-37],[173,-35],[167,-46]],
+    [[-166,65],[-156,71],[-130,70],[-95,70],[-78,63],[-64,59],[-55,52],[-66,44],[-75,35],[-81,25],[-83,30],[-97,26],[-96,19],[-87,21],[-83,10],[-78,8],[-84,10],[-92,15],[-105,20],[-112,30],[-117,32],[-124,41],[-124,49],[-136,58],[-152,60],[-166,65]],
+    [[-44,60],[-20,70],[-18,82],[-52,82],[-60,72],[-44,60]],
+    [[-78,9],[-62,10],[-50,0],[-35,-6],[-38,-14],[-42,-23],[-53,-34],[-65,-43],[-68,-55],[-74,-52],[-72,-35],[-71,-18],[-81,-5],[-78,9]]
+  ];
+
+  const MASK_W = 360, MASK_H = 180;
+  let landMask = null;
+
+  function pointInPoly(x, y, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1];
+      const xj = poly[j][0], yj = poly[j][1];
+      const intersect = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi + 1e-9) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function getLandMask() {
+    if (landMask) return landMask;
+    landMask = new Uint8Array(MASK_W * MASK_H);
+    for (let py = 0; py < MASK_H; py++) {
+      const lat = 90 - py - 0.5;
+      for (let px = 0; px < MASK_W; px++) {
+        const lon = px - 180 + 0.5;
+        for (let c = 0; c < CONTINENTS.length; c++) {
+          if (pointInPoly(lon, lat, CONTINENTS[c])) {
+            landMask[py * MASK_W + px] = 1;
+            break;
+          }
+        }
+      }
+    }
+    return landMask;
+  }
+
+  const HUBS = [
+    { lat: 22.3, lon: 114.2 },
+    { lat: 35.7, lon: 139.7 },
+    { lat: 1.3,  lon: 103.8 },
+    { lat: 37.3, lon: -121.9 },
+    { lat: 51.5, lon: -0.1 },
+    { lat: -33.9, lon: 151.2 }
+  ];
+
+  const ARCS = [
+    { a: 0, b: 3, phase: 0.08, speed: 0.34, peak: 0.16 },
+    { a: 0, b: 1, phase: 0.42, speed: 0.52, peak: 0.11 },
+    { a: 0, b: 2, phase: 0.72, speed: 0.46, peak: 0.10 },
+    { a: 1, b: 3, phase: 0.25, speed: 0.36, peak: 0.14 },
+    { a: 2, b: 4, phase: 0.58, speed: 0.28, peak: 0.16 },
+    { a: 2, b: 5, phase: 0.85, speed: 0.44, peak: 0.12 }
+  ];
+
+  const DEG = Math.PI / 180;
+  const TILT = 18 * DEG;
+  const COS_TILT = Math.cos(TILT);
+  const SIN_TILT = Math.sin(TILT);
+
+  function latLonToVec(latDeg, lonDeg) {
+    const lat = latDeg * DEG;
+    const lon = lonDeg * DEG;
+    const cl = Math.cos(lat);
+    return [cl * Math.sin(lon), Math.sin(lat), cl * Math.cos(lon)];
+  }
+
+  const HUB_VECS = HUBS.map(h => latLonToVec(h.lat, h.lon));
+
+  function rotatePoint(vx, vy, vz, rotY) {
+    const cy = Math.cos(rotY);
+    const sy = Math.sin(rotY);
+    const x1 = vx * cy + vz * sy;
+    const z1 = -vx * sy + vz * cy;
+    const y2 = vy * COS_TILT - z1 * SIN_TILT;
+    const z2 = vy * SIN_TILT + z1 * COS_TILT;
+    return [x1, y2, z2];
+  }
+
+  function putPixel(data, cols, rows, x, y, r, g, b, a) {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    if (ix < 0 || ix >= cols || iy < 0 || iy >= rows) return;
+    const p = (iy * cols + ix) << 2;
+    data[p] = r;
+    data[p + 1] = g;
+    data[p + 2] = b;
+    data[p + 3] = a;
+  }
+
+  let rotY = -1.65;
+  let time = 0;
+
+  startPaperCanvas("globe-field", 2.5, 180, 120, null, (context, imageData, cols, rows, deltaTime) => {
+    const data = imageData.data;
+    const activeMul = coreRunning ? 1.0 : 0.1;
+    rotY += deltaTime * 0.12 * activeMul;
+    time += deltaTime * activeMul;
+
+    const globeR = Math.max(cols * 0.43, rows * 0.70);
+    const globeCx = cols * 0.88;
+    const globeCy = rows * 0.78;
+    const invR = 1 / globeR;
+
+    const lx = -0.52, ly = 0.54, lz = 0.66;
+    const cosRY = Math.cos(-rotY);
+    const sinRY = Math.sin(-rotY);
+    const mask = getLandMask();
+
+    for (let y = 0; y < rows; y++) {
+      const bRow = (y & 7) << 3;
+      const rowOff = y * cols;
+      const sy = (globeCy - y) * invR;
+      const sy2 = sy * sy;
+
+      for (let x = 0; x < cols; x++) {
+        const idx = rowOff + x;
+        const p = idx << 2;
+        const sx = (x - globeCx) * invR;
+        const r2 = sx * sx + sy2;
+
+        if (r2 <= 1.0) {
+          const sz = Math.sqrt(1.0 - r2);
+          const uy = sy * COS_TILT + sz * SIN_TILT;
+          const uz = -sy * SIN_TILT + sz * COS_TILT;
+          const wx = sx * cosRY + uz * sinRY;
+          const wz = -sx * sinRY + uz * cosRY;
+
+          const latDeg = Math.asin(Math.max(-1, Math.min(1, uy))) / DEG;
+          const lonDeg = Math.atan2(wx, wz) / DEG;
+
+          const mx = Math.max(0, Math.min(MASK_W - 1, Math.floor(lonDeg + 180)));
+          const my = Math.max(0, Math.min(MASK_H - 1, Math.floor(90 - latDeg)));
+          const land = mask[my * MASK_W + mx];
+
+          const ndl = Math.max(0, sx * lx + sy * ly + sz * lz);
+          const oceanShadow = Math.pow(Math.max(0, 0.52 - ndl), 1.7) * 0.30;
+
+          const latMod = Math.abs(((latDeg + 90) % 30) - 15);
+          const lonMod = Math.abs(((lonDeg + 180) % 30) - 15);
+          const graticule = (latMod > 14.48 || lonMod > 14.52) ? 0.13 : 0;
+
+          const landShade = land ? (0.34 + (1 - ndl) * 0.42) : 0;
+          const rim = r2 > 0.990 ? 0.52 : 0;
+
+          const density = Math.min(0.92, oceanShadow + graticule + landShade + rim);
+          const threshold = BAYER8[bRow | (x & 7)];
+
+          if (density > threshold) {
+            data[p]     = INK[0];
+            data[p + 1] = INK[1];
+            data[p + 2] = INK[2];
+            data[p + 3] = 195;
+          } else {
+            data[p]     = BG[0];
+            data[p + 1] = BG[1];
+            data[p + 2] = BG[2];
+            data[p + 3] = 255;
+          }
+        } else {
+          data[p + 3] = 0;
+        }
+      }
+    }
+
+    if (coreRunning) {
+      const [cR, cG, cB] = coreMode === "direct" ? INK : BLUE;
+
+      for (let i = 0; i < ARCS.length; i++) {
+        const arc = ARCS[i];
+        const va = HUB_VECS[arc.a];
+        const vb = HUB_VECS[arc.b];
+        const prog = (time * arc.speed + arc.phase) % 1.0;
+
+        const samples = 52;
+        for (let s = 0; s <= samples; s++) {
+          const t = s / samples;
+          let mx = va[0] * (1 - t) + vb[0] * t;
+          let my = va[1] * (1 - t) + vb[1] * t;
+          let mz = va[2] * (1 - t) + vb[2] * t;
+          const len = Math.hypot(mx, my, mz) || 1;
+          const lift = 1 + Math.sin(t * Math.PI) * arc.peak;
+          mx = (mx / len) * lift;
+          my = (my / len) * lift;
+          mz = (mz / len) * lift;
+
+          const [rx, ry, rz] = rotatePoint(mx, my, mz, rotY);
+          if (rz < -0.05) continue;
+
+          const px = globeCx + rx * globeR;
+          const py = globeCy - ry * globeR;
+
+          if (s % 2 === 0) {
+            putPixel(data, cols, rows, px, py, cR, cG, cB, 115);
+          }
+
+          const distToHead = prog - t;
+          if (distToHead >= 0 && distToHead < 0.20) {
+            const isHead = distToHead < 0.04;
+            const alpha = isHead ? 255 : Math.round(220 * (1 - distToHead / 0.20));
+            putPixel(data, cols, rows, px, py, cR, cG, cB, alpha);
+            if (isHead) {
+              putPixel(data, cols, rows, px + 1, py, cR, cG, cB, 240);
+              putPixel(data, cols, rows, px, py + 1, cR, cG, cB, 240);
+              putPixel(data, cols, rows, px - 1, py, cR, cG, cB, 180);
+              putPixel(data, cols, rows, px, py - 1, cR, cG, cB, 180);
+            }
+          }
+        }
+      }
+
+      for (let h = 0; h < HUB_VECS.length; h++) {
+        const v = HUB_VECS[h];
+        const [rx, ry, rz] = rotatePoint(v[0], v[1], v[2], rotY);
+        if (rz <= 0.08) continue;
+        const px = globeCx + rx * globeR;
+        const py = globeCy - ry * globeR;
+        putPixel(data, cols, rows, px, py, cR, cG, cB, 245);
+        putPixel(data, cols, rows, px + 1, py, cR, cG, cB, 215);
+        putPixel(data, cols, rows, px - 1, py, cR, cG, cB, 215);
+        putPixel(data, cols, rows, px, py + 1, cR, cG, cB, 215);
+        putPixel(data, cols, rows, px, py - 1, cR, cG, cB, 215);
+      }
+    }
+
+    context.putImageData(imageData, 0, 0);
+  });
+})();
+</script>
+</body>
+</html>

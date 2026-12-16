@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: macos-14
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tag matches Cargo.toml version
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          cargo_version="$(awk -F'"' '$1 == "version = " {print $2; exit}' Cargo.toml)"
+          if [ "$tag_version" != "$cargo_version" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match Cargo.toml version ${cargo_version}"
+            exit 1
+          fi
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --release --target ${{ matrix.target }}
+      - name: Package
+        run: |
+          version="${GITHUB_REF_NAME}"
+          name="duct-${version}-${{ matrix.target }}"
+          mkdir -p "dist/${name}"
+          cp "target/${{ matrix.target }}/release/duct" "dist/${name}/duct"
+          tar -C dist -czf "dist/${name}.tar.gz" "${name}"
+          shasum -a 256 "dist/${name}.tar.gz" | awk '{print $1}' > "dist/${name}.sha256"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.tar.gz*
+
+  tap:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render and push formula to homebrew-tap
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAP_REPO: JasonG98/homebrew-tap
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME}"
+          repo="${GITHUB_REPOSITORY}"
+
+          arm_url="https://github.com/${repo}/releases/download/${version}/duct-${version}-aarch64-apple-darwin.tar.gz"
+          intel_url="https://github.com/${repo}/releases/download/${version}/duct-${version}-x86_64-apple-darwin.tar.gz"
+          export ARM_SHA=$(gh release download "${version}" --repo "${repo}" --pattern "*aarch64*.sha256" --output - | awk '{print $1}')
+          export INTEL_SHA=$(gh release download "${version}" --repo "${repo}" --pattern "*x86_64*.sha256" --output - | awk '{print $1}')
+          export VERSION="${version#v}" ARM_URL="${arm_url}" INTEL_URL="${intel_url}"
+
+          python3 - <<'PY'
+          import os, re, pathlib
+          text = pathlib.Path("Formula/duct.rb").read_text()
+          text = re.sub(r'version ".*?"', f'version "{os.environ["VERSION"]}"', text)
+          arm = f'url "{os.environ["ARM_URL"]}"\n    sha256 "{os.environ["ARM_SHA"]}"'
+          intel = f'url "{os.environ["INTEL_URL"]}"\n    sha256 "{os.environ["INTEL_SHA"]}"'
+          text = re.sub(r'on_arm do\n.*?\n  end', f'on_arm do\n    {arm}\n  end', text, flags=re.S)
+          text = re.sub(r'on_intel do\n.*?\n  end', f'on_intel do\n    {intel}\n  end', text, flags=re.S)
+          pathlib.Path("Formula/duct.rb").write_text(text)
+          PY
+
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/${TAP_REPO}.git" tap
+          mkdir -p tap/Formula
+          cp Formula/duct.rb tap/Formula/duct.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Formula/duct.rb
+          if ! git diff --cached --quiet; then
+            git commit -m "duct ${version}"
+            git push
+          fi
