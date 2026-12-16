@@ -33,7 +33,9 @@ jobs:
           shasum -a 256 "dist/${name}.tar.gz" | awk '{print $1}' > "dist/${name}.sha256"
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.tar.gz*
+          files: |
+            dist/*.tar.gz
+            dist/*.sha256
 
   tap:
     needs: build
@@ -54,6 +56,10 @@ jobs:
 
           arm_url="https://github.com/${repo}/releases/download/${version}/duct-${version}-aarch64-apple-darwin.tar.gz"
           export ARM_SHA=$(gh release download "${version}" --repo "${repo}" --pattern "*aarch64*.sha256" --output - | awk '{print $1}')
+          if [ -z "${ARM_SHA}" ]; then
+            echo "::error::Missing sha256 asset for ${version}"
+            exit 1
+          fi
           export VERSION="${version#v}" ARM_URL="${arm_url}"
 
           python3 - <<'PY'
