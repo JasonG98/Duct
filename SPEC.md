@@ -145,7 +145,7 @@
 
 1. **CI（Push / PR 触发）**：执行 `cargo fmt --check`、`cargo clippy -- -D warnings`、`cargo test`。
 2. **CD（推送 `v*` tag 触发）**：
-   - 在 `macos-14` runner 编译 `aarch64-apple-darwin` 与 `x86_64-apple-darwin` Release 二进制。
+   - 在 `macos-15` runner 编译 `aarch64-apple-darwin` 与 `x86_64-apple-darwin` Release 二进制。
    - 打包 `.tar.gz`、计算 `sha256` 并创建 GitHub Release。
    - 通过源码仓库的 `HOMEBREW_TAP_TOKEN`（对 tap 仓库有 Contents 读写权限的 PAT）自动更新 `JasonG98/homebrew-tap` 的 `Formula/duct.rb` 中的版本号、URL 与 `sha256` 并推送。
 
