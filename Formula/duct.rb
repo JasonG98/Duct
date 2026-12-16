@@ -9,11 +9,7 @@ class Duct < Formula
     sha256 "REPLACE_WITH_AARCH64_SHA256"
   end
 
-  on_intel do
-    url "https://github.com/JasonG98/Duct/releases/download/v0.1.0/duct-v0.1.0-x86_64-apple-darwin.tar.gz"
-    sha256 "REPLACE_WITH_X86_64_SHA256"
-  end
-
+  depends_on arch: :arm64
   depends_on "mihomo"
 
   def install

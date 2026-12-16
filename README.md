@@ -61,7 +61,7 @@ Homebrew 会自动安装 `mihomo` 并注册用户态 LaunchAgent，无需单独�
 
 **使用边界与数据位置**：
 
-- 仅限 macOS 本机单用户：不支持 TUN、修改系统代理、按进程路由、多用户或远程访问。完整设计见 [SPEC.md](SPEC.md)。
+- 仅限 Apple Silicon（M 系列）与 macOS 26+ 的本机单用户：不支持 Intel、TUN、修改系统代理、按进程路由、多用户或远程访问。完整设计见 [SPEC.md](SPEC.md)。
 - 设置与自定义规则位于 `~/.config/duct/`，生成的内核配置与 Geo 数据位于 `~/.config/mihomo/`，运行日志位于 `~/Library/Logs/duct/`。
 - GeoX 数据缺省使用 mihomo 官方示例的 jsDelivr 镜像，首次下载需要等待片刻；订阅中的自定义 `geox-url` 会被保留。
 
@@ -100,4 +100,4 @@ cargo build --release
    git push origin v0.1.0
    ```
 
-   GitHub Actions 会编译 `aarch64` / `x86_64` 二进制并上传到 GitHub Release，随后自动更新 `JasonG98/homebrew-tap` 中的 `Formula/duct.rb`（版本、下载地址与 SHA-256）。
+   GitHub Actions 会编译 Apple Silicon（`aarch64-apple-darwin`）二进制并上传到 GitHub Release，随后自动更新 `JasonG98/homebrew-tap` 中的 `Formula/duct.rb`（版本、下载地址与 SHA-256）。

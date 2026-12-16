@@ -16,7 +16,7 @@
 ### 非目标（Non-Goals）
 - 不支持 TUN、全局代理、按进程路由（`process_name`）或修改系统代理。
 - 不做通用 Clash 配置编辑器，界面仅维护**订阅地址**与**自定义规则（`rules.list`）**。
-- 仅限 macOS 本机单用户，不支持多用户、远程访问或跨平台。
+- 仅限 Apple Silicon（M 系列）与 macOS 26+ 的本机单用户，不支持 Intel、多用户、远程访问或跨平台。
 
 ---
 
@@ -145,7 +145,7 @@
 
 1. **CI（Push / PR 触发）**：执行 `cargo fmt --check`、`cargo clippy -- -D warnings`、`cargo test`。
 2. **CD（推送 `v*` tag 触发）**：
-   - 在 `macos-15` runner 编译 `aarch64-apple-darwin` 与 `x86_64-apple-darwin` Release 二进制。
+   - 在 `macos-26` runner 编译 `aarch64-apple-darwin` Release 二进制。
    - 打包 `.tar.gz`、计算 `sha256` 并创建 GitHub Release。
    - 通过源码仓库的 `HOMEBREW_TAP_TOKEN`（对 tap 仓库有 Contents 读写权限的 PAT）自动更新 `JasonG98/homebrew-tap` 的 `Formula/duct.rb` 中的版本号、URL 与 `sha256` 并推送。
 
