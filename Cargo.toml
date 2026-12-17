@@ -1,6 +1,6 @@
 [package]
 name = "duct"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Minimal mihomo daemon with embedded web panel for macOS"
 license = "MIT"

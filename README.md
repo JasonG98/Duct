@@ -96,8 +96,8 @@ cargo build --release
 2. 推送 `v*` 标签触发自动发布（标签去掉 `v` 后必须与 `Cargo.toml` 的 `version` 一致，否则编译前直接失败）：
 
    ```bash
-   git tag v0.1.0
-   git push origin v0.1.0
+   git tag v0.1.1
+   git push origin v0.1.1
    ```
 
    GitHub Actions 会编译 Apple Silicon（`aarch64-apple-darwin`）二进制并上传到 GitHub Release，随后自动更新 `JasonG98/homebrew-tap` 中的 `Formula/duct.rb`（版本、下载地址与 SHA-256）。
