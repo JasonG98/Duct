@@ -52,6 +52,7 @@
   }
   #cloud-field { z-index: 0; }
   #globe-field { z-index: 1; }
+  #arc-overlay { z-index: 2; image-rendering: auto; }
   .app-layer { position: relative; z-index: 2; }
   @keyframes paper-fade { from { opacity: 0; } to { opacity: 1; } }
 
@@ -363,7 +364,7 @@
 </style>
 </head>
 <body data-theme="paper" data-page="overview">
-<div class="paper-background" aria-hidden="true"><canvas class="bg-canvas" id="cloud-field"></canvas><canvas class="bg-canvas" id="globe-field"></canvas></div>
+<div class="paper-background" aria-hidden="true"><canvas class="bg-canvas" id="cloud-field"></canvas><canvas class="bg-canvas" id="globe-field"></canvas><canvas class="bg-canvas" id="arc-overlay"></canvas></div>
 <div class="app-layer">
   <header class="topbar">
     <div class="brand"><span class="brand-word">duct</span><span class="seal">本机分流</span></div>
@@ -394,6 +395,7 @@
         </div>
         <aside class="corner-dock" aria-label="当前路由与订阅同步">
           <div class="dock-heading"><span>ROUTING INDEX</span><button class="bracket-trigger" type="button" data-page="proxies">[管理路由]</button></div>
+          <div class="route-summary" id="paper-active-links" hidden></div>
           <div class="route-summary" id="route-summary"><div class="empty">正在读取策略组…</div></div>
           <div class="sync-compact"><span>最近同步 <strong id="last-sync-overview">尚未同步</strong></span><span class="sync-result" id="sync-result-overview">—</span><button class="bracket-trigger" id="quick-sync" type="button">立即同步</button></div>
           <p class="sync-message" id="sync-message-overview">填写订阅地址后开始。</p>
@@ -483,9 +485,9 @@ function startPaperCanvas(canvasId, cell, minCols, minRows, onResize, draw) {
   function render(timestamp) {
     if (overviewPanel.hidden) { frame = 0; return; }
     frame = requestAnimationFrame(render);
-    if (timestamp - previousFrameTimestamp < 40) return;
+    if (timestamp - previousFrameTimestamp < 66) return;
     previousFrameTimestamp = timestamp;
-    const deltaTime = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    const deltaTime = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
     lastTimestamp = timestamp;
     draw(context, size.imageData, size.cols, size.rows, deltaTime);
   }
@@ -505,7 +507,7 @@ function startPaperCanvas(canvasId, cell, minCols, minRows, onResize, draw) {
 }
 
 (function initPixelClouds() {
-  const CELL = 6;
+  const CELL = 8;
   const WISPS = [
     { x0: 0.14, y0: 0.18, rx: 0.26, ry: 0.072, vx:  0.068, vy:  0.022, ang: -0.34, rotSpd: 0.28, ph: 0.4, w: 0.82 },
     { x0: 0.56, y0: 0.20, rx: 0.30, ry: 0.085, vx:  0.082, vy: -0.026, ang:  0.26, rotSpd: 0.22, ph: 1.7, w: 0.92 },
@@ -659,7 +661,6 @@ function startPaperCanvas(canvasId, cell, minCols, minRows, onResize, draw) {
   ].map(v => (v + 0.5) / 64);
 
   const BG = [241, 236, 225];
-  const BLUE = [0, 47, 167];
 
   const CONTINENTS = [
     [[-9,36],[-9,43],[-2,44],[-4,48],[2,51],[8,54],[10,58],[5,61],[14,68],[28,71],[42,67],[60,70],[74,73],[104,77],[138,73],[170,66],[162,60],[142,54],[135,44],[129,35],[122,40],[120,35],[122,31],[118,24],[109,20],[108,12],[103,1],[100,6],[96,17],[88,22],[80,8],[72,21],[62,25],[56,26],[50,29],[44,12],[36,28],[35,36],[27,37],[23,37],[16,40],[12,44],[5,43],[-5,36]],
@@ -710,23 +711,24 @@ function startPaperCanvas(canvasId, cell, minCols, minRows, onResize, draw) {
     return landMask;
   }
 
-  const HUBS = [
-    { lat: 22.3, lon: 114.2 },
-    { lat: 35.7, lon: 139.7 },
-    { lat: 1.3,  lon: 103.8 },
-    { lat: 37.3, lon: -121.9 },
-    { lat: 51.5, lon: -0.1 },
-    { lat: -33.9, lon: 151.2 }
+  const LOCAL_VEC = latLonToVec(26.0, 112.0);
+  const GROUP_COLORS = [
+    [0, 47, 167],
+    [163, 38, 34],
+    [23, 107, 69],
+    [154, 91, 19],
   ];
+  const TRAIL_STEPS = [[7, 4, 0.8], [14, 3.2, 0.58], [21, 2.5, 0.38], [28, 1.8, 0.2]];
 
-  const ARCS = [
-    { a: 0, b: 3, phase: 0.08, speed: 0.34, peak: 0.16 },
-    { a: 0, b: 1, phase: 0.42, speed: 0.52, peak: 0.11 },
-    { a: 0, b: 2, phase: 0.72, speed: 0.46, peak: 0.10 },
-    { a: 1, b: 3, phase: 0.25, speed: 0.36, peak: 0.14 },
-    { a: 2, b: 4, phase: 0.58, speed: 0.28, peak: 0.16 },
-    { a: 2, b: 5, phase: 0.85, speed: 0.44, peak: 0.12 }
-  ];
+  function colorForGroup(group) {
+    let hash = 0;
+    for (const character of group) hash = (hash * 31 + character.charCodeAt(0)) | 0;
+    return GROUP_COLORS[Math.abs(hash) % GROUP_COLORS.length];
+  }
+
+  function rgba(color, alpha) {
+    return `rgba(${color[0]},${color[1]},${color[2]},${alpha})`;
+  }
 
   const DEG = Math.PI / 180;
   const TILT = 18 * DEG;
@@ -740,165 +742,316 @@ function startPaperCanvas(canvasId, cell, minCols, minRows, onResize, draw) {
     return [cl * Math.sin(lon), Math.sin(lat), cl * Math.cos(lon)];
   }
 
-  const HUB_VECS = HUBS.map(h => latLonToVec(h.lat, h.lon));
+  let activeArcs = [];
+  let directFlowing = false;
+  let lastLinksSignature = "";
 
-  function rotatePoint(vx, vy, vz, rotY) {
-    const cy = Math.cos(rotY);
-    const sy = Math.sin(rotY);
-    const x1 = vx * cy + vz * sy;
-    const z1 = -vx * sy + vz * cy;
-    const y2 = vy * COS_TILT - z1 * SIN_TILT;
-    const z2 = vy * SIN_TILT + z1 * COS_TILT;
-    return [x1, y2, z2];
+  function renderActiveLinksPanel(links) {
+    const panel = document.getElementById("paper-active-links");
+    const summary = document.getElementById("route-summary");
+    const heading = document.querySelector(".dock-heading > span");
+    const signature = JSON.stringify(links.map(link => [link.key, Math.round(link.rate), link.count]));
+    if (signature === lastLinksSignature) return;
+    lastLinksSignature = signature;
+    if (!links.length) {
+      panel.hidden = true;
+      summary.hidden = false;
+      heading.textContent = "ROUTING INDEX";
+      return;
+    }
+    heading.textContent = "ACTIVE LINKS";
+    summary.hidden = true;
+    panel.hidden = false;
+    panel.innerHTML = links.map(link => {
+      const group = escapeHtml(window.ductLogic.stripEmoji(link.group));
+      const exit = escapeHtml(window.ductLogic.stripEmoji(link.exit));
+      const speed = link.rate > 0 ? window.ductLogic.formatBytes(link.rate, true).text : "空闲";
+      const color = rgba(link.direct ? INK : colorForGroup(link.group), 1);
+      const dot = `<i style="display:inline-block;width:5px;height:5px;margin-right:5px;background:${color}"></i>`;
+      return `<div class="route-row" style="cursor:default"><span>${dot}${group}</span><strong>${exit}</strong><span class="route-ms">${speed}</span></div>`;
+    }).join("");
   }
 
-  function putPixel(data, cols, rows, x, y, r, g, b, a) {
-    const ix = Math.round(x);
-    const iy = Math.round(y);
-    if (ix < 0 || ix >= cols || iy < 0 || iy >= rows) return;
-    const p = (iy * cols + ix) << 2;
-    data[p] = r;
-    data[p + 1] = g;
-    data[p + 2] = b;
-    data[p + 3] = a;
+  document.addEventListener("duct:traffic", event => {
+    const links = event.detail.links || [];
+    const previousArcs = activeArcs;
+    const nextArcs = [];
+    directFlowing = false;
+    links.forEach((link, index) => {
+      if (link.direct) {
+        if (link.rate > 0) directFlowing = true;
+        return;
+      }
+      let arc = previousArcs.find(item => item.key === link.key);
+      if (!arc) {
+        const host = link.host || link.exit;
+        const location = window.ductLogic.resolveNodeLocation(link.exit);
+        const rawChars = Array.from(host.replace(/\s+/g, ""));
+        const chars = rawChars.length >= 4 ? rawChars : Array.from(`${host}·${link.exit}`);
+        const count = Math.min(10, Math.max(6, chars.length));
+        arc = {
+          key: link.key,
+          va: LOCAL_VEC,
+          vb: latLonToVec(location.lat, location.lon),
+          color: colorForGroup(link.group),
+          regionLabel: location.label,
+          hostText: window.ductLogic.truncateText(host, 22),
+          chars,
+          head: -index * 0.4,
+          gapS: 0.08,
+          pxLength: 200,
+          nodes: Array.from({ length: count }, (_, i) => ({ s: -i * 0.08 })),
+          speed: 0.3,
+          peak: 0.16,
+          flowing: false,
+        };
+      }
+      arc.peak = 0.13 + Math.min(0.13, link.rate / 4000000);
+      arc.pxLength = Math.max(80, globeR * Math.acos(Math.max(-1, Math.min(1,
+        arc.va[0] * arc.vb[0] + arc.va[1] * arc.vb[1] + arc.va[2] * arc.vb[2]
+      ))) * (1 + arc.peak * 0.45) * pxScaleX);
+      arc.gapS = 26 / arc.pxLength;
+      const pxSpeed = 85 + Math.min(95, link.rate / 10000);
+      arc.speed = link.rate > 0 ? pxSpeed / arc.pxLength : 0;
+      arc.flowing = link.rate > 0;
+      nextArcs.push(arc);
+    });
+    activeArcs = nextArcs;
+    renderActiveLinksPanel(links);
+  });
+
+  function updateArcChain(arc, dt) {
+    const idleSpeed = 32 / arc.pxLength;
+    arc.head += dt * (arc.flowing ? arc.speed : idleSpeed);
+    if (arc.head - arc.nodes.length * arc.gapS > 1.2) {
+      if (!arc.flowing) return;
+      arc.head = 0;
+      arc.nodes.forEach((node, i) => { node.s = -i * arc.gapS; });
+    }
+    arc.nodes[0].s = arc.head;
+    for (let i = 1; i < arc.nodes.length; i++) {
+      const node = arc.nodes[i];
+      const target = arc.nodes[i - 1].s - arc.gapS;
+      const follow = 1 - Math.exp(-dt * Math.max(4.5, 13 - i * 0.6));
+      node.s += (target - node.s) * follow;
+    }
   }
 
-  let rotY = -1.65;
+  const overlayCanvas = document.getElementById("arc-overlay");
+  const overlayCtx = overlayCanvas.getContext("2d");
+  let pxScaleX = 2.5, pxScaleY = 2.5, overlayDpr = 1, viewW = 0, viewH = 0;
+  let overlayCleared = false;
+  let rotY = -2.85;
   let time = 0;
+  let spherePixels = new Float32Array(0);
+  let globeR = 1, globeCx = 0, globeCy = 0;
+  const mask = getLandMask();
+  const dashPoint = { x: 0, y: 0, z: 0 };
+  const nodePoint = { x: 0, y: 0, z: 0 };
+  const trailPoint = { x: 0, y: 0, z: 0 };
 
-  startPaperCanvas("globe-field", 2.5, 180, 120, null, (context, imageData, cols, rows, deltaTime) => {
+  function rebuildSphere(cols, rows) {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    overlayDpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetW = Math.round(viewW * overlayDpr);
+    const targetH = Math.round(viewH * overlayDpr);
+    if (overlayCanvas.width !== targetW || overlayCanvas.height !== targetH) {
+      overlayCanvas.width = targetW;
+      overlayCanvas.height = targetH;
+      overlayCleared = true;
+    }
+    pxScaleX = viewW / cols;
+    pxScaleY = viewH / rows;
+    globeR = Math.max(cols * 0.43, rows * 0.70);
+    globeCx = cols * 0.88;
+    globeCy = rows * 0.78;
+    const invR = 1 / globeR;
+    const lx = -0.52, ly = 0.54, lz = 0.66;
+    const pixels = new Float32Array(cols * rows * 7);
+    let count = 0;
+    for (let y = 0; y < rows; y++) {
+      const bRow = (y & 7) << 3;
+      const sy = (globeCy - y) * invR;
+      const sy2 = sy * sy;
+      for (let x = 0; x < cols; x++) {
+        const sx = (x - globeCx) * invR;
+        const r2 = sx * sx + sy2;
+        if (r2 > 1.0) continue;
+        const sz = Math.sqrt(1.0 - r2);
+        const uy = sy * COS_TILT + sz * SIN_TILT;
+        const latDeg = Math.asin(Math.max(-1, Math.min(1, uy))) / DEG;
+        const my = Math.max(0, Math.min(MASK_H - 1, Math.floor(90 - latDeg)));
+        const ndl = Math.max(0, sx * lx + sy * ly + sz * lz);
+        const oceanShadow = Math.pow(Math.max(0, 0.52 - ndl), 1.7) * 0.30;
+        const latMod = Math.abs(((latDeg + 90) % 30) - 15);
+        const baseDensity = Math.min(0.92, oceanShadow + (latMod > 14.48 ? 0.13 : 0) + (r2 > 0.990 ? 0.52 : 0));
+        pixels[count++] = (y * cols + x) << 2;
+        pixels[count++] = sx;
+        pixels[count++] = sz;
+        pixels[count++] = my;
+        pixels[count++] = BAYER8[bRow | (x & 7)];
+        pixels[count++] = baseDensity;
+        pixels[count++] = 0.34 + (1 - ndl) * 0.42;
+      }
+    }
+    spherePixels = pixels.subarray(0, count);
+  }
+
+  function project(x, y, z, cosRot, sinRot, out) {
+    const wx = x * cosRot + z * sinRot;
+    const wz = -x * sinRot + z * cosRot;
+    const ry = y * COS_TILT - wz * SIN_TILT;
+    out.x = (globeCx + wx * globeR) * pxScaleX;
+    out.y = (globeCy - ry * globeR) * pxScaleY;
+    out.z = y * SIN_TILT + wz * COS_TILT;
+    return out;
+  }
+
+  function projectArcPoint(arc, s, cosRot, sinRot, out) {
+    const { va, vb, peak } = arc;
+    const mx = va[0] * (1 - s) + vb[0] * s;
+    const my = va[1] * (1 - s) + vb[1] * s;
+    const mz = va[2] * (1 - s) + vb[2] * s;
+    const scale = (1 + Math.sin(s * Math.PI) * peak) / (Math.hypot(mx, my, mz) || 1);
+    return project(mx * scale, my * scale, mz * scale, cosRot, sinRot, out);
+  }
+
+  function strokeAndFill(ctx, text, x, y, color, alpha) {
+    ctx.strokeStyle = `rgba(241,236,225,${0.9 * alpha})`;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = rgba(color, alpha);
+    ctx.fillText(text, x, y);
+  }
+
+  startPaperCanvas("globe-field", 2.5, 180, 120, rebuildSphere, (context, imageData, cols, rows, deltaTime) => {
     const data = imageData.data;
+    data.fill(0);
     const activeMul = coreRunning ? 1.0 : 0.1;
     rotY += deltaTime * 0.12 * activeMul;
     time += deltaTime * activeMul;
 
-    const globeR = Math.max(cols * 0.43, rows * 0.70);
-    const globeCx = cols * 0.88;
-    const globeCy = rows * 0.78;
-    const invR = 1 / globeR;
-
-    const lx = -0.52, ly = 0.54, lz = 0.66;
     const cosRY = Math.cos(-rotY);
     const sinRY = Math.sin(-rotY);
-    const mask = getLandMask();
 
-    for (let y = 0; y < rows; y++) {
-      const bRow = (y & 7) << 3;
-      const rowOff = y * cols;
-      const sy = (globeCy - y) * invR;
-      const sy2 = sy * sy;
+    for (let i = 0; i < spherePixels.length; i += 7) {
+      const p = spherePixels[i];
+      const sx = spherePixels[i + 1];
+      const sz = spherePixels[i + 2];
+      const my = spherePixels[i + 3];
+      const threshold = spherePixels[i + 4];
+      const wx = sx * cosRY + sz * sinRY;
+      const wz = -sx * sinRY + sz * cosRY;
+      const lonDeg = Math.atan2(wx, wz) / DEG;
+      const mx = Math.max(0, Math.min(MASK_W - 1, Math.floor(lonDeg + 180)));
+      const land = mask[my * MASK_W + mx];
+      const lonMod = Math.abs(((lonDeg + 180) % 30) - 15);
+      const density = Math.min(0.92, spherePixels[i + 5] + (lonMod > 14.52 ? 0.13 : 0) + (land ? spherePixels[i + 6] : 0));
 
-      for (let x = 0; x < cols; x++) {
-        const idx = rowOff + x;
-        const p = idx << 2;
-        const sx = (x - globeCx) * invR;
-        const r2 = sx * sx + sy2;
-
-        if (r2 <= 1.0) {
-          const sz = Math.sqrt(1.0 - r2);
-          const uy = sy * COS_TILT + sz * SIN_TILT;
-          const uz = -sy * SIN_TILT + sz * COS_TILT;
-          const wx = sx * cosRY + uz * sinRY;
-          const wz = -sx * sinRY + uz * cosRY;
-
-          const latDeg = Math.asin(Math.max(-1, Math.min(1, uy))) / DEG;
-          const lonDeg = Math.atan2(wx, wz) / DEG;
-
-          const mx = Math.max(0, Math.min(MASK_W - 1, Math.floor(lonDeg + 180)));
-          const my = Math.max(0, Math.min(MASK_H - 1, Math.floor(90 - latDeg)));
-          const land = mask[my * MASK_W + mx];
-
-          const ndl = Math.max(0, sx * lx + sy * ly + sz * lz);
-          const oceanShadow = Math.pow(Math.max(0, 0.52 - ndl), 1.7) * 0.30;
-
-          const latMod = Math.abs(((latDeg + 90) % 30) - 15);
-          const lonMod = Math.abs(((lonDeg + 180) % 30) - 15);
-          const graticule = (latMod > 14.48 || lonMod > 14.52) ? 0.13 : 0;
-
-          const landShade = land ? (0.34 + (1 - ndl) * 0.42) : 0;
-          const rim = r2 > 0.990 ? 0.52 : 0;
-
-          const density = Math.min(0.92, oceanShadow + graticule + landShade + rim);
-          const threshold = BAYER8[bRow | (x & 7)];
-
-          if (density > threshold) {
-            data[p]     = INK[0];
-            data[p + 1] = INK[1];
-            data[p + 2] = INK[2];
-            data[p + 3] = 195;
-          } else {
-            data[p]     = BG[0];
-            data[p + 1] = BG[1];
-            data[p + 2] = BG[2];
-            data[p + 3] = 255;
-          }
-        } else {
-          data[p + 3] = 0;
-        }
+      if (density > threshold) {
+        data[p]     = INK[0];
+        data[p + 1] = INK[1];
+        data[p + 2] = INK[2];
+        data[p + 3] = 195;
+      } else {
+        data[p]     = BG[0];
+        data[p + 1] = BG[1];
+        data[p + 2] = BG[2];
+        data[p + 3] = 255;
       }
     }
-
-    if (coreRunning) {
-      const [cR, cG, cB] = coreMode === "direct" ? INK : BLUE;
-
-      for (let i = 0; i < ARCS.length; i++) {
-        const arc = ARCS[i];
-        const va = HUB_VECS[arc.a];
-        const vb = HUB_VECS[arc.b];
-        const prog = (time * arc.speed + arc.phase) % 1.0;
-
-        const samples = 52;
-        for (let s = 0; s <= samples; s++) {
-          const t = s / samples;
-          let mx = va[0] * (1 - t) + vb[0] * t;
-          let my = va[1] * (1 - t) + vb[1] * t;
-          let mz = va[2] * (1 - t) + vb[2] * t;
-          const len = Math.hypot(mx, my, mz) || 1;
-          const lift = 1 + Math.sin(t * Math.PI) * arc.peak;
-          mx = (mx / len) * lift;
-          my = (my / len) * lift;
-          mz = (mz / len) * lift;
-
-          const [rx, ry, rz] = rotatePoint(mx, my, mz, rotY);
-          if (rz < -0.05) continue;
-
-          const px = globeCx + rx * globeR;
-          const py = globeCy - ry * globeR;
-
-          if (s % 2 === 0) {
-            putPixel(data, cols, rows, px, py, cR, cG, cB, 115);
-          }
-
-          const distToHead = prog - t;
-          if (distToHead >= 0 && distToHead < 0.20) {
-            const isHead = distToHead < 0.04;
-            const alpha = isHead ? 255 : Math.round(220 * (1 - distToHead / 0.20));
-            putPixel(data, cols, rows, px, py, cR, cG, cB, alpha);
-            if (isHead) {
-              putPixel(data, cols, rows, px + 1, py, cR, cG, cB, 240);
-              putPixel(data, cols, rows, px, py + 1, cR, cG, cB, 240);
-              putPixel(data, cols, rows, px - 1, py, cR, cG, cB, 180);
-              putPixel(data, cols, rows, px, py - 1, cR, cG, cB, 180);
-            }
-          }
-        }
-      }
-
-      for (let h = 0; h < HUB_VECS.length; h++) {
-        const v = HUB_VECS[h];
-        const [rx, ry, rz] = rotatePoint(v[0], v[1], v[2], rotY);
-        if (rz <= 0.08) continue;
-        const px = globeCx + rx * globeR;
-        const py = globeCy - ry * globeR;
-        putPixel(data, cols, rows, px, py, cR, cG, cB, 245);
-        putPixel(data, cols, rows, px + 1, py, cR, cG, cB, 215);
-        putPixel(data, cols, rows, px - 1, py, cR, cG, cB, 215);
-        putPixel(data, cols, rows, px, py + 1, cR, cG, cB, 215);
-        putPixel(data, cols, rows, px, py - 1, cR, cG, cB, 215);
-      }
-    }
-
     context.putImageData(imageData, 0, 0);
+
+    const ctx = overlayCtx;
+    if (!coreRunning) {
+      if (!overlayCleared) {
+        ctx.setTransform(overlayDpr, 0, 0, overlayDpr, 0, 0);
+        ctx.clearRect(0, 0, viewW, viewH);
+        overlayCleared = true;
+      }
+      return;
+    }
+    overlayCleared = false;
+    ctx.setTransform(overlayDpr, 0, 0, overlayDpr, 0, 0);
+    ctx.clearRect(0, 0, viewW, viewH);
+
+    ctx.lineJoin = "round";
+    ctx.textBaseline = "middle";
+    const cosRot = Math.cos(rotY), sinRot = Math.sin(rotY);
+
+    for (let i = 0; i < activeArcs.length; i++) {
+      const arc = activeArcs[i];
+      updateArcChain(arc, deltaTime * activeMul);
+      const color = arc.color;
+
+      const dashCount = Math.max(12, Math.round(arc.pxLength / 7));
+      ctx.fillStyle = rgba(color, arc.flowing ? 0.32 : 0.16);
+      for (let d = 0; d <= dashCount; d += 2) {
+        const pt = projectArcPoint(arc, d / dashCount, cosRot, sinRot, dashPoint);
+        if (pt.z < -0.05) continue;
+        ctx.fillRect(Math.round(pt.x) - 1, Math.round(pt.y) - 1, 2, 2);
+      }
+
+      for (let n = arc.nodes.length - 1; n >= 0; n--) {
+        const s = arc.nodes[n].s;
+        if (s < 0 || s > 1) continue;
+        const pt = projectArcPoint(arc, s, cosRot, sinRot, nodePoint);
+        if (pt.z < -0.02) continue;
+        const px = Math.round(pt.x), py = Math.round(pt.y);
+
+        if (arc.flowing) {
+          for (const [backPx, size, alpha] of TRAIL_STEPS) {
+            const bs = s - backPx / arc.pxLength;
+            if (bs < 0) continue;
+            const bp = projectArcPoint(arc, bs, cosRot, sinRot, trailPoint);
+            if (bp.z < -0.02) continue;
+            ctx.fillStyle = rgba(color, alpha);
+            ctx.fillRect(Math.round(bp.x) - size / 2, Math.round(bp.y) - size / 2, size, size);
+          }
+          if (n === 0) {
+            ctx.fillStyle = rgba(color, 0.95);
+            ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+          }
+        }
+
+        if (s >= 0.01) {
+          ctx.font = "700 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.textAlign = "center";
+          strokeAndFill(ctx, arc.chars[n % arc.chars.length], pt.x, pt.y - 3, color, Math.max(0.42, 1 - n * 0.055));
+        }
+      }
+
+      const end = project(arc.vb[0], arc.vb[1], arc.vb[2], cosRot, sinRot, nodePoint);
+      if (end.z > 0.08) {
+        const ex = Math.round(end.x), ey = Math.round(end.y);
+        ctx.fillStyle = rgba(color, 0.95);
+        ctx.fillRect(ex - 3, ey - 3, 6, 6);
+        ctx.strokeStyle = rgba(color, 0.55);
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(ex - 6, ey - 6, 12, 12);
+
+        const alignRight = end.x > viewW - 160;
+        const tx = alignRight ? end.x - 12 : end.x + 12;
+        const ty = end.y - 4 + i * 6;
+        ctx.textAlign = alignRight ? "right" : "left";
+        ctx.lineWidth = 3.5;
+        ctx.font = "700 12.5px -apple-system, PingFang SC, sans-serif";
+        strokeAndFill(ctx, arc.regionLabel, tx, ty - 7, color, 0.95);
+        ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        strokeAndFill(ctx, arc.hostText, tx, ty + 9, color, 0.88);
+      }
+    }
+
+    const local = project(LOCAL_VEC[0], LOCAL_VEC[1], LOCAL_VEC[2], cosRot, sinRot, nodePoint);
+    if (local.z > 0.08) {
+      const pulse = directFlowing && Math.sin(time * 5) > 0 ? 1 : 0.75;
+      ctx.fillStyle = rgba(INK, pulse);
+      ctx.fillRect(Math.round(local.x) - 2.5, Math.round(local.y) - 2.5, 5, 5);
+      ctx.lineWidth = 3;
+      ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "left";
+      strokeAndFill(ctx, "LOCAL", local.x + 8, local.y - 8, INK, 0.8);
+    }
   });
 })();
 </script>

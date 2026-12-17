@@ -52,7 +52,8 @@
   .nav-item.active { font-weight: 600; }
   .nav-item.active::after { content: ""; position: absolute; right: 0; bottom: -3px; left: 0; height: 2px; background: var(--ink); }
   .head-right { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
-  .status-btn { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border: 1.5px solid var(--ink); color: var(--ink); font-size: 11px; font-weight: 600; letter-spacing: .08em; white-space: nowrap; filter: url(#riso-sketch-light); }
+  .status-btn { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border: 1.5px solid var(--ink); color: var(--ink); font-size: 11px; font-weight: 600; letter-spacing: .08em; white-space: nowrap; }
+  .status-text { filter: url(#riso-sketch-light); transform: translateZ(0); }
   .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--vermilion); }
   .online .status-dot { background: currentColor; }
   .process-id { color: var(--soft); font-size: 9px; white-space: nowrap; }
@@ -76,10 +77,12 @@
   .live-wire::after { content: ""; position: absolute; z-index: 3; top: 4px; left: 25px; width: 15px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 5px 3px, rgba(16,47,122,.55) 0 1.5px, transparent 2px), rgba(16,47,122,.28); filter: blur(1.8px); transform: rotate(-30deg); pointer-events: none; }
   .wire-pin { position: absolute; z-index: 4; top: -6px; left: 29px; width: 1.6px; height: 12px; background: linear-gradient(90deg, #ffffff 0%, #b8c0cc 45%, #4f5866 100%); transform: rotate(-42deg); transform-origin: bottom center; pointer-events: none; }
   .wire-pin::before { content: ""; position: absolute; top: -6px; left: -6.2px; width: 14px; height: 11px; border: 1px solid rgba(110,21,12,.55); border-radius: 50%; background: radial-gradient(ellipse at 34% 26%, #ffa08c 0%, #d84935 36%, #a32719 72%, #6b140b 100%); box-shadow: inset 0 -1.5px 2px rgba(60,5,0,.45), inset 0 1px 1px rgba(255,220,205,.55); transform: rotate(-42deg) scaleY(.72); }
-  .live-wire-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 6px; border-bottom: 1px dashed var(--soft); color: var(--ink); font-size: 9.5px; font-weight: 600; letter-spacing: .14em; filter: url(#riso-sketch-light); }
+  .live-wire-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 6px; border-bottom: 1px dashed var(--soft); color: var(--ink); font-size: 9.5px; font-weight: 600; letter-spacing: .14em; }
+  .wire-title { filter: url(#riso-sketch-light); transform: translateZ(0); }
   .live-wire-status { display: inline-flex; align-items: center; gap: 5px; color: var(--soft); font-weight: 500; letter-spacing: .06em; }
-  .live-wire-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--soft); }
+  .live-wire-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--soft); will-change: opacity; }
   .live-wire.active .live-wire-dot { background: var(--vermilion); animation: wire-pulse 1.6s ease-out infinite; }
+  body:not(.flowing) .live-wire.active .live-wire-dot { animation-play-state: paused; }
   .live-wire-list { display: flex; flex-direction: column; padding-top: 2px; }
   .wire-slip { padding: 5px 0 4px; border-bottom: 1px dashed var(--faint); animation: wire-in .3s ease both; animation-delay: calc(var(--order, 0) * 45ms); }
   .wire-slip:last-of-type { border-bottom: 0; }
@@ -88,14 +91,14 @@
   .wire-host { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .wire-dest { display: inline-flex; flex: none; align-items: center; gap: 4px; max-width: 60%; overflow: hidden; white-space: nowrap; }
   .wire-arrow { color: var(--soft); font-size: 9px; }
-  .wire-group { padding: 0 4px; border: 1px solid var(--vermilion); color: var(--vermilion); font-size: 8.5px; font-weight: 600; line-height: 1.4; filter: url(#riso-sketch-light); }
+  .wire-group { padding: 0 4px; border: 1px solid var(--vermilion); color: var(--vermilion); font-size: 8.5px; font-weight: 600; line-height: 1.4; filter: url(#riso-sketch-light); transform: translateZ(0); }
   .wire-exit { overflow: hidden; color: var(--ink); font-weight: 600; text-overflow: ellipsis; }
   .wire-direct { padding: 0 4px; border: 1px dashed var(--soft); color: var(--mid); font-size: 8.5px; line-height: 1.4; }
   .wire-bytes { flex: none; min-width: 44px; color: var(--mid); font-size: 9px; text-align: right; white-space: nowrap; }
   .wire-meter { display: block; height: 2px; margin: 3px 0 0 29px; background: var(--faint); }
   .wire-meter i { display: block; height: 100%; background: var(--ink); opacity: .72; }
   .wire-idle { padding: 14px 0 10px; color: var(--soft); font-size: 10px; letter-spacing: .08em; }
-  .wire-cursor { height: 9px; margin-top: 2px; color: var(--ink); font-size: 8px; line-height: 9px; animation: wire-blink 1.1s steps(1) infinite; }
+  .wire-cursor { height: 9px; margin-top: 2px; color: var(--ink); font-size: 8px; line-height: 9px; animation: wire-blink 1.1s steps(1) infinite; will-change: opacity; }
   @keyframes wire-pulse { 0%, 50% { opacity: 1; } 75%, 100% { opacity: .25; } }
   @keyframes wire-blink { 50% { opacity: 0; } }
   @keyframes wire-in { from { opacity: 0; transform: translateY(-3px); } }
@@ -132,11 +135,15 @@
   .ledger-k { color: var(--soft); font-size: 9.5px; letter-spacing: .06em; }
   .ledger-v { overflow: hidden; color: var(--ink); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .ledger-v small { margin-left: 1px; font-size: 9.5px; font-weight: 500; }
-  .bar-chart-box { flex: 1; min-height: 150px; padding: 12px 10px 0; display: flex; align-items: flex-end; gap: 6px; border: 1px solid var(--ink); background-image: linear-gradient(to bottom,rgba(24,67,168,.12) 1px,transparent 1px),linear-gradient(to right,rgba(24,67,168,.08) 1px,transparent 1px); background-size: 100% 24px,24px 100%; filter: url(#riso-sketch-ink); }
-  .bar-col { flex: 1; min-height: 4px; background: var(--ink); opacity: .85; transition: height .45s cubic-bezier(.22,1,.36,1); }
+  .bar-chart-box { position: relative; flex: 1; min-height: 150px; padding: 12px 10px 0; display: flex; align-items: flex-end; gap: 6px; }
+  .bar-chart-box::before { content: ""; position: absolute; inset: 0; border: 1px solid var(--ink); background-image: linear-gradient(to bottom,rgba(24,67,168,.12) 1px,transparent 1px),linear-gradient(to right,rgba(24,67,168,.08) 1px,transparent 1px); background-size: 100% 24px,24px 100%; filter: url(#riso-sketch-ink); transform: translateZ(0); pointer-events: none; }
+  .bar-col { position: relative; flex: 1; min-height: 4px; background: var(--ink); opacity: .85; transition: height .45s cubic-bezier(.22,1,.36,1); }
   .bar-col:nth-child(even) { opacity: .58; }
   .graph-wrap { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 10px; }
-  .topo-svg { width: 100%; height: 210px; display: block; filter: url(#riso-sketch-ink); }
+  .topo-svg { width: 100%; height: 210px; display: block; }
+  .topo-dot { fill: var(--vermilion); opacity: 0; }
+  .topo-dot.active { opacity: 1; animation: topo-link-flow 1.3s linear infinite; }
+  @keyframes topo-link-flow { from { transform: translateX(0); } to { transform: translateX(56px); } }
   .graph-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--faint); color: var(--mid); font-size: 10.5px; }
   .spec-lines { display: flex; flex: 1; flex-direction: column; gap: 10px; }
   .spec-row { display: flex; align-items: baseline; justify-content: space-between; gap: 9px; padding-bottom: 7px; border-bottom: 1px solid var(--faint); font-size: 11.5px; }
@@ -339,7 +346,7 @@
 </head>
 <body data-theme="cobalt" data-page="overview">
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs>
-  <filter id="riso-ink-grain" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="4" seed="17" result="fineNoise"/><feTurbulence type="fractalNoise" baseFrequency=".22" numOctaves="3" seed="5" result="midNoise"/><feBlend in="fineNoise" in2="midNoise" mode="screen" result="grainMix"/><feColorMatrix in="grainMix" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.2 1.8 0 0 -1.25" result="inkMask"/><feComponentTransfer in="inkMask" result="clampedMask"><feFuncA type="table" tableValues=".18 .34 .58 .82 .94 1 1 1"/></feComponentTransfer><feDisplacementMap in="SourceGraphic" in2="fineNoise" scale="1.15" xChannelSelector="R" yChannelSelector="G" result="roughGlyph"/><feComposite in="roughGlyph" in2="clampedMask" operator="in"/></filter>
+  <filter id="riso-ink-grain" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="3" seed="17" result="grainNoise"/><feColorMatrix in="grainNoise" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.2 1.8 0 0 -1.25" result="inkMask"/><feComponentTransfer in="inkMask" result="clampedMask"><feFuncA type="table" tableValues=".18 .34 .58 .82 .94 1 1 1"/></feComponentTransfer><feDisplacementMap in="SourceGraphic" in2="grainNoise" scale="1.15" xChannelSelector="R" yChannelSelector="G" result="roughGlyph"/><feComposite in="roughGlyph" in2="clampedMask" operator="in"/></filter>
   <filter id="riso-sketch-ink" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".92" numOctaves="3" seed="23" result="pencilNoise"/><feColorMatrix in="pencilNoise" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.6 0 0 0 -.58" result="sketchMask"/><feComponentTransfer in="sketchMask" result="clampedSketch"><feFuncA type="table" tableValues=".34 .56 .78 .92 1 1"/></feComponentTransfer><feDisplacementMap in="SourceGraphic" in2="pencilNoise" scale="1.15" xChannelSelector="R" yChannelSelector="G" result="sketchLine"/><feComposite in="sketchLine" in2="clampedSketch" operator="in"/></filter>
   <filter id="riso-sketch-light" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="1.05" numOctaves="2" seed="7" result="lightNoise"/><feColorMatrix in="lightNoise" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.2 0 0 0 -.35" result="lightMask"/><feComponentTransfer in="lightMask" result="clampedLight"><feFuncA type="table" tableValues=".58 .76 .9 .98 1 1"/></feComponentTransfer><feDisplacementMap in="SourceGraphic" in2="lightNoise" scale=".55" xChannelSelector="R" yChannelSelector="G" result="lightLine"/><feComposite in="lightLine" in2="clampedLight" operator="in"/></filter>
 </defs></svg>
@@ -349,7 +356,7 @@
     <nav class="nav" aria-label="控制面板"><button class="nav-item active" type="button" data-page="overview" aria-current="page">概览</button><button class="nav-item" type="button" data-page="proxies">策略路由</button><button class="nav-item" type="button" data-page="settings">订阅与规则</button><button class="nav-item" type="button" data-page="themes">主题</button></nav>
     <div class="head-right">
       <span class="process-id" id="pid">等待进程</span>
-      <span class="status-btn" id="live-pill" role="status"><span class="status-dot"></span><span id="running">连接中…</span></span>
+      <span class="status-btn" id="live-pill" role="status"><span class="status-dot"></span><span class="status-text" id="running">连接中…</span></span>
     </div>
   </header>
 
@@ -362,7 +369,7 @@
             <div><div class="masthead-kicker" id="overview-title">LOCAL ROUTING CONSOLE · MIHOMO ENGINE</div><div class="masthead-rule"></div></div>
             <div class="live-wire tabular" id="live-wire" aria-label="实时命中">
               <i class="wire-pin" aria-hidden="true"></i>
-              <div class="live-wire-head"><span>LIVE WIRE // 实时命中</span><span class="live-wire-status"><i class="live-wire-dot"></i><span id="wire-count">0 CONN</span></span></div>
+              <div class="live-wire-head"><span class="wire-title">LIVE WIRE // 实时命中</span><span class="live-wire-status"><i class="live-wire-dot"></i><span id="wire-count">0 CONN</span></span></div>
               <div class="live-wire-list" id="live-wire-list"><div class="wire-idle">等待本机流量… · IDLE</div></div>
             </div>
           </div>
@@ -391,25 +398,40 @@
               <div>
                 <div class="sheet-header"><span class="sheet-code">GRAPH // 路由拓扑</span><span class="sheet-num">03 / 04</span></div>
                 <svg class="topo-svg" viewBox="0 0 260 210" fill="none" aria-hidden="true">
-                  <path d="M56 18 C46 50, 74 70, 58 102 C44 132, 70 160, 56 196" stroke="#1843a8" stroke-width="1.5"/>
-                  <path d="M56 18 C96 42, 84 82, 58 102" stroke="#1843a8" stroke-width="1.2" stroke-dasharray="3 3"/>
-                  <path d="M58 102 C96 122, 92 162, 56 196" stroke="#1843a8" stroke-width="1.2" stroke-dasharray="3 3"/>
-                  <path d="M58 102 L126 62 M58 102 L134 108 M58 102 L124 152" stroke="#1843a8" stroke-width="1.1" opacity=".7"/>
-                  <circle cx="56" cy="18" r="5" fill="#1843a8"/>
-                  <circle cx="80" cy="54" r="4" fill="#f8f7f2" stroke="#1843a8" stroke-width="1.8"/>
-                  <circle cx="58" cy="102" r="6" fill="#1843a8"/>
-                  <circle cx="88" cy="140" r="4" fill="#f8f7f2" stroke="#1843a8" stroke-width="1.8"/>
-                  <circle cx="56" cy="196" r="5" fill="#1843a8"/>
-                  <circle cx="126" cy="62" r="3.5" fill="#1843a8"/>
-                  <circle cx="134" cy="108" r="3.5" fill="#1843a8"/>
-                  <circle cx="124" cy="152" r="3.5" fill="#1843a8"/>
-                  <text x="142" y="65" fill="#1843a8" font-size="10" font-family="SFMono-Regular, Menlo, monospace" font-weight="600" data-topo-slot="0">—</text>
-                  <text x="142" y="111" fill="#1843a8" font-size="10" font-family="SFMono-Regular, Menlo, monospace" font-weight="600" data-topo-slot="1">—</text>
-                  <text x="142" y="155" fill="#1843a8" font-size="10" font-family="SFMono-Regular, Menlo, monospace" font-weight="600" data-topo-slot="2">—</text>
-                  <text x="142" y="24" fill="#1843a8" font-size="9" opacity=".6" font-family="SFMono-Regular, Menlo, monospace">LOCAL 127.0.0.1</text>
-                  <text x="142" y="196" fill="#1843a8" font-size="9" opacity=".6" font-family="SFMono-Regular, Menlo, monospace" data-node-count-ready>— NODES READY</text>
-                  <circle cx="56" cy="18" r="3" fill="#1843a8"><animateMotion dur="2.8s" repeatCount="indefinite" path="M0 0 C-10 32, 18 52, 2 84 C-12 114, 14 142, 0 178"/></circle>
-                  <circle cx="58" cy="102" r="2.8" fill="#1843a8"><animateMotion dur="1.9s" repeatCount="indefinite" path="M0 0 L68 -40"/></circle>
+                  <g filter="url(#riso-sketch-ink)">
+                    <text x="4" y="16" fill="#1843a8" font-size="8.5" opacity=".65" font-family="SFMono-Regular, Menlo, monospace" letter-spacing=".06em">LOCAL → GROUP → EXIT</text>
+                    <path d="M4 82 H256 M4 146 H256" stroke="#1843a8" stroke-width=".7" stroke-dasharray="2 4" opacity=".25"/>
+                    <circle cx="16" cy="50" r="3" fill="#1843a8"/>
+                    <circle cx="86" cy="50" r="2.5" fill="#f8f7f2" stroke="#1843a8" stroke-width="1.2"/>
+                    <path d="M92 50 H148 M144 47 L148 50 L144 53" stroke="#1843a8" stroke-width="1.1"/>
+                    <circle cx="152" cy="50" r="2.5" fill="#1843a8"/>
+                    <circle cx="16" cy="114" r="3" fill="#1843a8"/>
+                    <circle cx="86" cy="114" r="2.5" fill="#f8f7f2" stroke="#1843a8" stroke-width="1.2"/>
+                    <path d="M92 114 H148 M144 111 L148 114 L144 117" stroke="#1843a8" stroke-width="1.1"/>
+                    <circle cx="152" cy="114" r="2.5" fill="#1843a8"/>
+                    <circle cx="16" cy="178" r="3" fill="#1843a8"/>
+                    <circle cx="86" cy="178" r="2.5" fill="#f8f7f2" stroke="#1843a8" stroke-width="1.2"/>
+                    <path d="M92 178 H148 M144 175 L148 178 L144 181" stroke="#1843a8" stroke-width="1.1"/>
+                    <circle cx="152" cy="178" r="2.5" fill="#1843a8"/>
+                  </g>
+                  <g font-family="SFMono-Regular, Menlo, monospace">
+                    <text id="topo-status" x="256" y="16" text-anchor="end" font-size="8.5" font-weight="500" fill="rgba(24,67,168,.65)">IDLE · 默认路由<title></title></text>
+                    <text data-topo-group="0" x="26" y="53.5" font-size="9.5" font-weight="600" fill="#1843a8">—<title></title></text>
+                    <text data-topo-exit="0" x="158" y="51" font-size="9.5" font-weight="600" fill="#1843a8">—<title></title></text>
+                    <text data-topo-detail="0" x="158" y="64" font-size="8.5" fill="rgba(24,67,168,.65)">—<title></title></text>
+                    <text data-topo-group="1" x="26" y="117.5" font-size="9.5" font-weight="600" fill="#1843a8">—<title></title></text>
+                    <text data-topo-exit="1" x="158" y="115" font-size="9.5" font-weight="600" fill="#1843a8">—<title></title></text>
+                    <text data-topo-detail="1" x="158" y="128" font-size="8.5" fill="rgba(24,67,168,.65)">—<title></title></text>
+                    <text data-topo-group="2" x="26" y="181.5" font-size="9.5" font-weight="600" fill="#1843a8">—<title></title></text>
+                    <text data-topo-exit="2" x="158" y="179" font-size="9.5" font-weight="600" fill="#1843a8">—<title></title></text>
+                    <text data-topo-detail="2" x="158" y="192" font-size="8.5" fill="rgba(24,67,168,.65)">—<title></title></text>
+                  </g>
+                  <g>
+                    <circle class="topo-dot" data-topo-dot="0" cx="92" cy="50" r="2.5"/>
+                    <circle class="topo-dot" data-topo-dot="1" cx="92" cy="114" r="2.5"/>
+                    <circle class="topo-dot" data-topo-dot="2" cx="92" cy="178" r="2.5"/>
+                  </g>
+                  <text x="256" y="204" text-anchor="end" fill="#1843a8" font-size="8.5" opacity=".6" font-family="SFMono-Regular, Menlo, monospace" data-node-count-ready>— NODES READY</text>
                 </svg>
               </div>
               <div class="graph-caption"><span data-cobalt-mode-label>MODE: RULE</span><button class="riso-link" type="button" data-page="proxies">策略路由 →</button></div>
@@ -480,7 +502,7 @@ function renderCobaltMode(mode, running) {
     hero.innerHTML = buildWoodblockSvg(visual);
   }
   hero.classList.toggle("direct", running && mode === "direct");
-  document.querySelector("[data-cobalt-mode-label]").textContent = `MODE: ${visual}`;
+  setText(document.querySelector("[data-cobalt-mode-label]"), `MODE: ${visual}`);
 }
 
 document.getElementById("hero-brand").innerHTML = buildWoodblockSvg("DUCT");
@@ -488,43 +510,134 @@ document.addEventListener("duct:mode", event => renderCobaltMode(event.detail.mo
 renderCobaltMode(document.body.dataset.mode, document.body.dataset.running === "true");
 
 const trafficBars = Array.from({ length: 12 }, () => 0);
+const barChart = document.getElementById("traffic-bar-chart");
+const barColumns = trafficBars.map(() => {
+  const column = document.createElement("div");
+  column.className = "bar-col";
+  barChart.append(column);
+  return column;
+});
 function renderTrafficBars() {
   const maximum = Math.max(...trafficBars, 1);
-  document.getElementById("traffic-bar-chart").innerHTML = trafficBars.map(value => `<div class="bar-col" style="height:${Math.round(value / maximum * 100)}%"></div>`).join("");
+  trafficBars.forEach((value, index) => {
+    barColumns[index].style.height = `${Math.round(value / maximum * 100)}%`;
+  });
 }
-function formatWireBytes(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1048576).toFixed(1)} MB`;
+
+const wireList = document.getElementById("live-wire-list");
+const wireCursor = document.createElement("div");
+wireCursor.className = "wire-cursor";
+wireCursor.setAttribute("aria-hidden", "true");
+wireCursor.textContent = "▮";
+
+function buildWireSlip(flow, index) {
+  const host = escapeHtml(window.ductLogic.stripEmoji(flow.host));
+  const route = flow.direct
+    ? `<span class="wire-direct">DIRECT</span>`
+    : `<span class="wire-group">${escapeHtml(flow.group)}</span>${flow.exit ? `<span class="wire-exit">${escapeHtml(flow.exit)}</span>` : ""}`;
+  const slip = document.createElement("div");
+  slip.className = "wire-slip";
+  slip.dataset.key = window.ductLogic.wireFlowKey(flow);
+  slip.style.setProperty("--order", index);
+  slip.innerHTML = `
+    <div class="wire-line"><span class="wire-proto">${escapeHtml(flow.network)}</span><span class="wire-host" title="${host}">${host}</span><span class="wire-dest"><span class="wire-arrow">→</span>${route}</span><span class="wire-bytes"></span></div>
+    <span class="wire-meter"><i></i></span>`;
+  return slip;
 }
+
 function renderLiveWire(flows, connections) {
   document.getElementById("live-wire").classList.toggle("active", connections > 0);
-  document.getElementById("wire-count").textContent = `${connections} CONN`;
-  const list = document.getElementById("live-wire-list");
+  setText(document.getElementById("wire-count"), `${connections} CONN`);
   if (!flows.length) {
-    list.innerHTML = `<div class="wire-idle">等待本机流量… · IDLE</div>`;
+    wireCursor.remove();
+    if (!wireList.querySelector(".wire-idle")) {
+      wireList.innerHTML = `<div class="wire-idle">等待本机流量… · IDLE</div>`;
+    }
     return;
   }
+  wireList.querySelector(".wire-idle")?.remove();
+  if (wireCursor.parentNode !== wireList) wireList.append(wireCursor);
+
   const maxBytes = Math.max(...flows.map(flow => flow.bytes), 1);
-  list.innerHTML = flows.map((flow, index) => {
-    const width = Math.max(5, Math.round(Math.sqrt(flow.bytes / maxBytes) * 100));
-    const host = escapeHtml(window.ductLogic.stripEmoji(flow.host));
-    const route = flow.direct
-      ? `<span class="wire-direct">DIRECT</span>`
-      : `<span class="wire-group">${escapeHtml(flow.group)}</span>${flow.exit ? `<span class="wire-exit">${escapeHtml(flow.exit)}</span>` : ""}`;
-    return `<div class="wire-slip" style="--order:${index}">
-      <div class="wire-line"><span class="wire-proto">${escapeHtml(flow.network)}</span><span class="wire-host" title="${host}">${host}</span><span class="wire-dest"><span class="wire-arrow">→</span>${route}</span><span class="wire-bytes">${formatWireBytes(flow.bytes)}</span></div>
-      <span class="wire-meter"><i style="width:${width}%"></i></span>
-    </div>`;
-  }).join("") + `<div class="wire-cursor" aria-hidden="true">▮</div>`;
+  flows.forEach((flow, index) => {
+    const key = window.ductLogic.wireFlowKey(flow);
+    let slip = wireList.children[index];
+    if (slip?.dataset.key !== key) {
+      const next = buildWireSlip(flow, index);
+      if (slip) slip.replaceWith(next);
+      else wireList.insertBefore(next, wireCursor);
+      slip = next;
+    }
+    setText(slip.querySelector(".wire-bytes"), window.ductLogic.formatBytes(flow.bytes).text);
+    slip.querySelector(".wire-meter i").style.width = `${Math.max(5, Math.round(Math.sqrt(flow.bytes / maxBytes) * 100))}%`;
+  });
+  while (wireList.children.length > flows.length + 1) wireList.children[flows.length].remove();
 }
+
+const topoStatusLabel = document.getElementById("topo-status");
+const topoRows = [0, 1, 2].map(index => ({
+  group: document.querySelector(`[data-topo-group="${index}"]`),
+  exit: document.querySelector(`[data-topo-exit="${index}"]`),
+  detail: document.querySelector(`[data-topo-detail="${index}"]`),
+  dot: document.querySelector(`[data-topo-dot="${index}"]`),
+}));
+let fallbackRoutes = [];
+let lastLinks = [];
+let lastConnections = 0;
+
+function setSvgLabel(element, label, fullText) {
+  if (element.firstChild.nodeValue !== label) element.firstChild.nodeValue = label;
+  const title = element.querySelector("title");
+  if (title.textContent !== fullText) title.textContent = fullText;
+}
+
+function setTopoLabel(element, fullText, maxLength) {
+  const clean = window.ductLogic.stripEmoji(fullText);
+  setSvgLabel(element, window.ductLogic.truncateText(clean, maxLength), fullText);
+}
+
+function renderTopology(links, connections) {
+  const live = links.length > 0;
+  setSvgLabel(topoStatusLabel, live ? `LIVE · ${connections} CONN` : "IDLE · 默认路由", "");
+  topoRows.forEach((row, index) => {
+    const link = links[index];
+    if (link) {
+      setTopoLabel(row.group, link.group, 6);
+      setTopoLabel(row.exit, link.exit, 10);
+      const speed = link.rate > 0 ? window.ductLogic.formatBytes(link.rate, true).text : "空闲";
+      setSvgLabel(row.detail, `${speed} · ${link.count} 连接`, "");
+      row.dot.classList.toggle("active", link.rate > 0);
+      return;
+    }
+    const route = live ? null : fallbackRoutes[index];
+    if (route) {
+      setTopoLabel(row.group, route.group, 6);
+      setTopoLabel(row.exit, route.exit || "—", 10);
+      setSvgLabel(row.detail, route.detail, "");
+    } else {
+      setSvgLabel(row.group, "—", "");
+      setSvgLabel(row.exit, "", "");
+      setSvgLabel(row.detail, "", "");
+    }
+    row.dot.classList.remove("active");
+  });
+}
+
+document.addEventListener("duct:routes", event => {
+  fallbackRoutes = event.detail.routes;
+  renderTopology(lastLinks, lastConnections);
+});
 document.addEventListener("duct:traffic", event => {
   trafficBars.shift();
   trafficBars.push(Math.max(0, event.detail["download-rate"] || 0));
   renderTrafficBars();
   renderLiveWire(event.detail.liveFlows || [], event.detail.connections ?? 0);
+  lastLinks = event.detail.links || [];
+  lastConnections = event.detail.connections ?? 0;
+  renderTopology(lastLinks, lastConnections);
 });
 renderTrafficBars();
+renderTopology([], 0);
 </script>
 </body>
 </html>

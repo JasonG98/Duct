@@ -28,7 +28,6 @@ const state = {
   subscriptionSaving: false,
 };
 let toastTimer;
-let renderedMode = null;
 
 function debounce(callback, delay = 120) {
   let timer;
@@ -49,6 +48,15 @@ function writeStorage(key, value) {
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => HTML_ENTITIES[character]);
+}
+
+function setText(element, value) {
+  const text = String(value ?? "");
+  if (element.textContent !== text) element.textContent = text;
+}
+
+function setHtml(element, html) {
+  if (element.innerHTML !== html) element.innerHTML = html;
 }
 
 function updateSegmentIndicator(container) {
@@ -153,31 +161,31 @@ async function refreshStatus() {
 }
 
 function renderStatus(status) {
-  document.getElementById("running").textContent = status.running ? "已连接" : "未运行";
+  setText(document.getElementById("running"), status.running ? "已连接" : "未运行");
   document.getElementById("live-pill").classList.toggle("online", status.running);
-  document.getElementById("pid").textContent = status.pid ? `PID ${status.pid}` : "等待进程";
-  document.getElementById("mixed-port").textContent = `127.0.0.1:${status.mixed_port}`;
-  document.getElementById("local-address").textContent = `面板 ${status.admin_port}`;
+  setText(document.getElementById("pid"), status.pid ? `PID ${status.pid}` : "等待进程");
+  setText(document.getElementById("mixed-port"), `127.0.0.1:${status.mixed_port}`);
+  setText(document.getElementById("local-address"), `面板 ${status.admin_port}`);
   const sync = status.sync;
   const nodeCount = sync.node_count ?? 0;
-  for (const element of document.querySelectorAll("[data-node-count]")) element.textContent = String(nodeCount);
-  for (const element of document.querySelectorAll("[data-node-count-secondary]")) element.textContent = `${nodeCount} 个节点`;
-  for (const element of document.querySelectorAll("[data-node-count-ready]")) element.textContent = `${nodeCount} NODES READY`;
-  for (const element of document.querySelectorAll("[data-mixed-port]")) element.textContent = `mixed://127.0.0.1:${status.mixed_port}`;
-  for (const element of document.querySelectorAll("[data-admin-port]")) element.textContent = `panel://${status.admin_port}`;
+  for (const element of document.querySelectorAll("[data-node-count]")) setText(element, nodeCount);
+  for (const element of document.querySelectorAll("[data-node-count-secondary]")) setText(element, `${nodeCount} 个节点`);
+  for (const element of document.querySelectorAll("[data-node-count-ready]")) setText(element, `${nodeCount} NODES READY`);
+  for (const element of document.querySelectorAll("[data-mixed-port]")) setText(element, `mixed://127.0.0.1:${status.mixed_port}`);
+  for (const element of document.querySelectorAll("[data-admin-port]")) setText(element, `panel://${status.admin_port}`);
   const lastSync = sync.last_sync_at
     ? new Date(sync.last_sync_at * 1000).toLocaleString("zh-CN", { hour12: false })
     : "尚未同步";
   const resultKind = sync.success === true ? "success" : sync.success === false ? "failure" : "";
   const resultText = status.syncing ? "同步中" : resultKind === "success" ? "成功" : resultKind === "failure" ? "失败" : "—";
-  for (const id of ["last-sync", "last-sync-overview"]) document.getElementById(id).textContent = lastSync;
+  for (const id of ["last-sync", "last-sync-overview"]) setText(document.getElementById(id), lastSync);
   for (const id of ["sync-result", "sync-result-overview"]) {
     const result = document.getElementById(id);
-    result.textContent = resultText;
+    setText(result, resultText);
     result.className = `sync-result ${resultKind}`;
   }
   for (const id of ["sync-message", "sync-message-overview"]) {
-    document.getElementById(id).textContent = sync.message || "填写订阅地址后开始。";
+    setText(document.getElementById(id), sync.message || "填写订阅地址后开始。");
   }
   renderMode();
   if (!status.running) resetTraffic();
@@ -185,8 +193,10 @@ function renderStatus(status) {
 
 function renderMode() {
   const running = Boolean(state.status?.running);
+  const runningText = String(running);
+  const changed = document.body.dataset.mode !== state.mode || document.body.dataset.running !== runningText;
   document.body.dataset.mode = state.mode;
-  document.body.dataset.running = String(running);
+  document.body.dataset.running = runningText;
   for (const button of document.querySelectorAll(".mode-option")) {
     const active = button.dataset.mode === state.mode;
     button.classList.toggle("active", active);
@@ -194,18 +204,17 @@ function renderMode() {
     button.disabled = state.modeSwitching || !running;
   }
   const labels = { rule: "规则分流", direct: "全部直连", global: "全局代理" };
-  for (const element of document.querySelectorAll("[data-core-mode-label]")) element.textContent = labels[state.mode] || "未知模式";
+  for (const element of document.querySelectorAll("[data-core-mode-label]")) setText(element, labels[state.mode] || "未知模式");
   const heroMode = document.getElementById("hero-mode");
   if (heroMode) {
     heroMode.classList.toggle("paused", !running);
     heroMode.disabled = state.modeSwitching || !running;
     heroMode.setAttribute("aria-label", running ? `当前${labels[state.mode]}，点击切换` : "mihomo 未运行");
   }
-  if (renderedMode !== state.mode) {
-    renderedMode = state.mode;
+  if (changed) {
     updateSegmentIndicator(document.querySelector(".mode-switch"));
+    document.dispatchEvent(new CustomEvent("duct:mode", { detail: { mode: state.mode, running } }));
   }
-  document.dispatchEvent(new CustomEvent("duct:mode", { detail: { mode: state.mode, running } }));
 }
 
 async function refreshMode() {
@@ -260,31 +269,24 @@ async function refreshTraffic() {
     const elapsed = hasBaseline ? (now - previous.now) / 1000 : 0;
     const downloadRate = hasBaseline ? (download - previous.download) / elapsed : 0;
     const uploadRate = hasBaseline ? (upload - previous.upload) / elapsed : 0;
-    const down = formatRate(downloadRate);
-    const up = formatRate(uploadRate);
-    document.getElementById("download-rate").innerHTML = down.html;
-    document.getElementById("upload-rate").innerHTML = up.html;
-    state.traffic = { now, download, upload };
+    const down = window.ductLogic.formatBytes(downloadRate, true);
+    const up = window.ductLogic.formatBytes(uploadRate, true);
+    setHtml(document.getElementById("download-rate"), down.html);
+    setHtml(document.getElementById("upload-rate"), up.html);
     const connections = snapshot.connections || [];
     const liveFlows = [...connections]
       .sort((a, b) => (b.download + b.upload) - (a.download + a.upload))
       .slice(0, 4)
       .map(connection => {
-        const chain = connection.chains || [];
-        const exit = chain[0] || "DIRECT";
-        const group = chain[chain.length - 1] || exit;
-        const direct = exit === "DIRECT";
-        return {
-          host: connection.metadata?.host || connection.rulePayload || connection.metadata?.destinationIP || "未知目标",
-          network: (connection.metadata?.network || "tcp").toUpperCase(),
-          group: direct ? "DIRECT" : window.ductLogic.stripEmoji(group),
-          exit: direct ? "" : window.ductLogic.stripEmoji(exit),
-          direct,
-          bytes: Math.max(0, (connection.download || 0) + (connection.upload || 0)),
-        };
+        const flow = window.ductLogic.parseConnection(connection);
+        flow.host = flow.host || "未知目标";
+        return flow;
       });
-    document.getElementById("connection-count").textContent = connections.length;
-    document.dispatchEvent(new CustomEvent("duct:traffic", { detail: { "download-rate": downloadRate, "upload-rate": uploadRate, downloadLabel: down.text, uploadLabel: up.text, connections: connections.length, liveFlows } }));
+    setText(document.getElementById("connection-count"), connections.length);
+    document.body.classList.toggle("flowing", downloadRate > 0 || uploadRate > 0);
+    const { links, counters } = window.ductLogic.aggregateLinks(connections, previous?.counters, elapsed || 2);
+    state.traffic = { now, download, upload, counters };
+    document.dispatchEvent(new CustomEvent("duct:traffic", { detail: { "download-rate": downloadRate, "upload-rate": uploadRate, downloadLabel: down.text, uploadLabel: up.text, connections: connections.length, liveFlows, links } }));
   } catch {
     resetTraffic();
   } finally {
@@ -293,22 +295,13 @@ async function refreshTraffic() {
 }
 
 function resetTraffic() {
+  document.body.classList.remove("flowing");
   if (state.traffic === null) return;
   state.traffic = null;
   for (const id of ["download-rate", "upload-rate", "connection-count"]) {
     document.getElementById(id).textContent = "—";
   }
-  document.dispatchEvent(new CustomEvent("duct:traffic", { detail: { "download-rate": 0, "upload-rate": 0, downloadLabel: "—", uploadLabel: "—", connections: 0, liveFlows: [] } }));
-}
-
-function formatRate(bytesPerSecond) {
-  const units = ["B/s", "KB/s", "MB/s", "GB/s"];
-  let value = Math.max(0, bytesPerSecond);
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
-  const digits = value >= 100 || unit === 0 ? 0 : value >= 10 ? 1 : 2;
-  const formatted = value.toFixed(digits);
-  return { html: `${formatted}<small>${units[unit]}</small>`, text: `${formatted}${units[unit]}` };
+  document.dispatchEvent(new CustomEvent("duct:traffic", { detail: { "download-rate": 0, "upload-rate": 0, downloadLabel: "—", uploadLabel: "—", connections: 0, liveFlows: [], links: [] } }));
 }
 
 const BUILT_IN_PROXY_NAMES = new Set(["COMPATIBLE", "DIRECT", "GLOBAL", "PASS", "PASS-RULE", "REJECT", "REJECT-DROP"]);
@@ -360,20 +353,16 @@ function nodeLatencyText(nodeName, depth = 0) {
 function renderRouteSummary() {
   const summary = document.getElementById("route-summary");
   const names = groupNames();
-  for (const slot of document.querySelectorAll("[data-topo-slot]")) {
-    const current = state.proxies[names[Number(slot.dataset.topoSlot)]]?.now || "";
-    const label = window.ductLogic.stripEmoji(current);
-    slot.textContent = label ? `${label.length > 8 ? `${label.slice(0, 7)}…` : label} · ${nodeLatencyText(current).replace(" ", "")}` : "";
-  }
-  if (!names.length) {
+  const routes = names.slice(0, 5).map(name => {
+    const current = state.proxies[name]?.now || "";
+    return { group: name, exit: current, detail: current ? nodeLatencyText(current) : "—" };
+  });
+  document.dispatchEvent(new CustomEvent("duct:routes", { detail: { routes: routes.slice(0, 3) } }));
+  if (!routes.length) {
     summary.innerHTML = `<div class="empty"><strong>${state.proxyError ? "暂时无法读取策略组" : "暂无策略组"}</strong>${escapeHtml(state.proxyError || "同步订阅后，当前出口会显示在这里。")}</div>`;
     return;
   }
-  summary.innerHTML = names.slice(0, 5).map(name => {
-    const group = state.proxies[name];
-    const current = group.now || "";
-    return `<button class="route-row" type="button" data-page="proxies" data-group="${escapeHtml(name)}" title="点击调整 ${escapeHtml(name)} 节点"><span>${escapeHtml(name)}</span><strong>${escapeHtml(current || "—")}</strong><span class="route-ms">${nodeLatencyText(current)}</span></button>`;
-  }).join("");
+  summary.innerHTML = routes.map(route => `<button class="route-row" type="button" data-page="proxies" data-group="${escapeHtml(route.group)}" title="点击调整 ${escapeHtml(route.group)} 节点"><span>${escapeHtml(route.group)}</span><strong>${escapeHtml(route.exit || "—")}</strong><span class="route-ms">${route.detail}</span></button>`).join("");
 }
 
 function groupTypeLabel(group) {

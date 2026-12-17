@@ -80,11 +80,16 @@
     border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
     color: var(--muted); font-size: 12px; white-space: nowrap;
   }
-  .dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--bad); }
-  .online .dot { background: var(--good); animation: status-pulse 2.6s ease-out infinite; }
+  .dot { position: relative; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--bad); }
+  .online .dot { background: var(--good); }
+  .online .dot::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: color-mix(in srgb, var(--good) 24%, transparent);
+    will-change: transform, opacity; animation: status-pulse 2.6s ease-out infinite;
+  }
   @keyframes status-pulse {
-    0%, 45% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 24%, transparent); }
-    75%, 100% { box-shadow: 0 0 0 5px transparent; }
+    0%, 45% { transform: scale(1); opacity: 1; }
+    75%, 100% { transform: scale(2.67); opacity: 0; }
   }
 
   .nav { display: flex; align-items: center; gap: 22px; margin-right: auto; }
@@ -142,10 +147,15 @@
   .flow-step code { font: 550 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
   .flow-line { position: relative; height: 1px; overflow: hidden; background: var(--line); }
   .flow-line::after {
-    content: ""; position: absolute; top: 0; left: -28px; width: 28px; height: 1px;
-    background: var(--accent); animation: travel 2.8s ease-in-out infinite;
+    content: ""; position: absolute; inset: 0; width: 100%; height: 1px;
+    background: linear-gradient(to right, var(--accent) 0, var(--accent) 28px, transparent 28px);
+    will-change: transform; animation: travel 2.8s ease-in-out infinite; animation-play-state: paused;
   }
-  @keyframes travel { to { left: 100%; } }
+  body[data-running="true"].flowing .flow-line::after { animation-play-state: running; }
+  @keyframes travel {
+    from { transform: translateX(-28px); }
+    to { transform: translateX(100%); }
+  }
   .detail-line { display: flex; justify-content: space-between; gap: 16px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
   .detail-line strong { color: var(--ink); font-weight: 550; }
   .sync-result { flex: none; font-size: 12px; color: var(--muted); }

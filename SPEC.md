@@ -53,7 +53,7 @@
 
 ### 前端（原生 Web，可扩展主题）
 - **载体**：`web/index.html`（简洁主题）、`web/paper.html`（纸面主题）与 `web/cobalt.html`（钴蓝主题）只负责布局、样式与纯视觉效果；共享 `web/app.js` 提供状态与交互，`web/logic.js` 提供可独立测试的规则解析、排序与追加逻辑，`web/theme.js` 负责主题启动和切换。后端 `THEMES` 注册表统一声明主题 ID、名称、描述与文件，新增主题只需增加 HTML 和一项注册。
-- **挂载接口**：主题通过 `[data-theme-gallery]`、`[data-subscription-editor]` 与 `[data-rule-editor]` 挂载共享主题画廊、订阅表单和规则编辑器；布局挂载点保持语义稳定，主题视觉通过 `duct:mode` 与 `duct:traffic` 事件及 `body[data-mode]` / `body[data-running]` 获取状态，不反向依赖 `app.js` 内部状态或其他主题的函数。
+- **挂载接口**：主题通过 `[data-theme-gallery]`、`[data-subscription-editor]` 与 `[data-rule-editor]` 挂载共享主题画廊、订阅表单和规则编辑器；布局挂载点保持语义稳定，主题视觉通过 `duct:mode`、`duct:traffic` 与 `duct:routes` 事件及 `body[data-mode]` / `body[data-running]` 获取状态，不反向依赖 `app.js` 内部状态或其他主题的函数。
 - **构建**：六个 Web 文件均通过 `include_str!` 编译进二进制；开发期 `--dev-web` 直读磁盘，刷新即可生效。
 - **样式**：原生 CSS 与 CSS 变量；简洁主题使用 `color-scheme: light dark` / `light-dark()` 和 macOS 原生字体，纸面主题使用暖纸色、衬线巨字与 Canvas 点阵背景，钴蓝主题使用 Riso 印刷质感、木刻刊头（右侧实时命中电传单）与四张扇形纸卡（流量卡内嵌上下行/连接账本）。无外部字体或前端依赖。
 - **脚本**：原生 Vanilla JS + JSDoc 类型标注，`fetch` + `AbortSignal.timeout(5000)`，内置轻量并发测速池（默认并发 4）；`?theme=<id>` 切换主题并写入 `localStorage`。
